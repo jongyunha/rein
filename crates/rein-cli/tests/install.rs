@@ -210,9 +210,10 @@ mod install {
         assert!(said(&out).contains("https"), "{}", said(&out));
     }
 
+    /// Whether Windows lets a running program be replaced depends on its version.
     #[cfg(windows)]
     #[test]
-    fn ac_067_a_running_program_is_not_replaced() {
+    fn ac_067_a_running_program_is_replaced_as_a_whole_or_not_at_all() {
         use std::process::Stdio;
         let place = Place::new();
         let archive = pack(EXE, &this_build());
@@ -231,9 +232,13 @@ mod install {
         running.kill().unwrap();
         running.wait().unwrap();
         assert!(is_running);
-        assert_eq!(out.status.code(), Some(1), "{}", said(&out));
-        assert_eq!(std::fs::read(place.installed()).unwrap(), old);
-        assert_eq!(place.files("my bin"), [EXE]);
+        let there = std::fs::read(place.installed()).unwrap();
+        match out.status.code() {
+            Some(0) => assert!(there == this_build(), "{}", said(&out)),
+            Some(1) => assert!(there == old, "{}", said(&out)),
+            code => panic!("{code:?}: {}", said(&out)),
+        }
+        assert_eq!(place.files("my bin"), [EXE], "{}", said(&out));
     }
 
     #[cfg(unix)]
@@ -314,7 +319,12 @@ mod install {
             place.write(&format!("{folder}/rein-{target}"), &archive);
             let list = format!("{sum}  rein-{target}\n");
             place.write(&format!("{folder}/SHA256SUMS"), list.as_bytes());
+            // Git Bash may come without unzip, but Windows has a tar for zip files.
+            program(&place, "fake/unzip", "#!/bin/sh\nexit 127\n");
+            let tar = "#!/bin/sh\n[ \"$1 $3\" = '-xf -C' ] || exit 2\nPATH=/usr/bin:/bin\nexec unzip -q \"$2\" \"$5\" -d \"$4\"\n";
+            program(&place, "windows/System32/tar.exe", tar);
             let mut command = place.command(&script());
+            command.env("SYSTEMROOT", place.path("windows"));
             with_path(&mut command, &[place.path("fake")]);
             let out = command.output().unwrap();
             assert_eq!(out.status.code(), Some(0), "{target}: {}", said(&out));
