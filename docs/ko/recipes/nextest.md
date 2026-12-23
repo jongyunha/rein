@@ -1,16 +1,16 @@
-# Rust 와 nextest
+# Rust와 nextest
 
-복사해서 쓰는 예시이고 호환성을 약속하지 않는다. rein 은 nextest 를 모른다.
-아래 `rein.toml` 을 그대로 쓰는 작은 프로젝트를 CI 가 Linux, macOS, Windows 에서
-판정한다.
+그대로 복사해서 쓸 수 있는 예시입니다. rein이 nextest를 따로 지원하는 것은 아니므로 앞으로의 호환성은
+보장하지 않습니다. 다만 아래 `rein.toml`을 그대로 사용하는 작은 프로젝트를 Linux, macOS,
+Windows의 CI에서 계속 판정하고 있습니다.
 
-## 필요한 것
+## 준비물
 
-- PATH 에 있는 `rein`([설치](../../../README.ko.md#설치)), `cargo`, `cargo-nextest`.
-- `main` 에 커밋 하나 이상, 그리고 통과하는 테스트.
-- git 에 커밋한 `Cargo.lock` 과, `.gitignore` 의 `/target/`. 없으면 첫 실행이
-  소스를 바꾼 것으로 보인다.
-- nextest 가 결과를 파일로 쓰게 하는 `.config/nextest.toml`:
+- PATH에 있는 `rein`([설치](../../../README.ko.md#설치)), `cargo`, `cargo-nextest`
+- 커밋이 하나 이상 있는 `main` 브랜치와 통과하는 테스트
+- git에 커밋한 `Cargo.lock`과 `.gitignore`의 `/target/`. 없으면 처음 실행할 때 생기는 파일 때문에
+  소스가 바뀐 것으로 판단합니다.
+- 결과를 파일로 저장하도록 설정한 `.config/nextest.toml`:
 
 ```toml
 [profile.ci]
@@ -22,26 +22,25 @@ path = "junit.xml"
 
 ## 시작하기
 
-아래의 `rein.toml` 을 저장하고 나머지는 rein 이 만들게 한다. 한국어로 쓰려면
-저장할 때 `lang` 을 `"ko"` 로 바꾼다. rein 은 그 파일을 그대로 두고, 거기 적힌 것은
-묻지 않는다. 계정은 자기 것으로 적는다:
+아래의 `rein.toml`을 저장하고, 나머지 파일은 rein으로 만드세요. 한국어로 사용하려면 저장할 때
+`lang`을 `"ko"`로 바꾸세요. rein은 이 파일을 고치지 않으며, 파일에 이미 적힌 내용은 묻지
+않습니다. `@you`는 자신의 계정으로 바꾸세요.
 
 ```sh
 rein init --owner @you
 ```
 
-이 파일에는 `[enforce]` 가 없다. 판정과 리뷰가 없으면 서버가 병합을 거절한다는
-뜻이다. [GitHub](../github.md) 의 설정을 마칠 때까지는 `[enforce]` 에
-`server = false` 를 적어 둔다.
+이 파일에는 `[enforce]`가 없습니다. 판정과 리뷰가 없으면 서버가 병합을 막는다는 뜻입니다.
+[GitHub](../github.md) 설정을 마칠 때까지는 `[enforce]`에 `server = false`를 적어 두세요.
 
-간단한 `rein.toml` 까지 rein 이 쓰게 할 수도 있다. 그러면 nextest 의 종료 코드와
-건너뛰기 표지는 들어가지 않는다:
+간단한 `rein.toml`까지 rein으로 만들 수도 있습니다. 이 경우 nextest의 종료 코드와 건너뛴 테스트를 찾는
+설정은 포함되지 않습니다.
 
 ```sh
 rein init --test "cargo nextest run --profile ci" --test-results target/nextest/ci/junit.xml --human .config/nextest.toml --owner @you
 ```
 
-## 다 갖춘 rein.toml
+## 전체 rein.toml
 
 ```toml
 rein = "=0.1.0"
@@ -67,14 +66,15 @@ assertion = ['\bassert(_eq|_ne)?!', '\bpanic!']
 comment = ["//", "/*…*/"]
 ```
 
-## 조심할 것
+## 주의할 점
 
-- nextest 는 `#[ignore]` 가 붙은 테스트를 결과에 적지 않는다. `[markers]` 만
-  그것을 보므로, 테스트가 있는 폴더를 모두 `test_files` 에 적는다.
-- 종료 코드 100 은 테스트가 실패했다는 뜻이다. 빌드가 실패하면 다른 코드로
-  끝나고, rein 은 2 로 답한다. 아무것도 판정하지 못했다는 뜻이다.
-- 테스트가 하나도 없으면 nextest 는 4 로 끝나고 rein 은 2 로 답한다.
-- nextest 는 문서 테스트를 돌리지 않는다. 검사를 따로 둔다: `cargo test --doc`.
-- 워크스페이스라면 `args` 에 `--workspace` 를 더한다. 없으면 다른 크레이트의
-  테스트가 빠진다.
-- `.config/nextest.toml` 은 어떤 테스트가 돌지 정한다. 그래서 사람이 소유한다.
+- nextest는 `#[ignore]`가 붙은 테스트를 결과에 적지 않습니다. 이런 테스트는 `[markers]`로만 찾을 수
+  있으므로, 테스트가 있는 폴더를 모두 `test_files`에 적으세요.
+- 종료 코드 100은 테스트가 실패했다는 뜻입니다. 빌드에 실패하면 다른 코드로 끝나고, rein은 판정하지
+  못했다는 뜻으로 2를 반환합니다.
+- 테스트가 하나도 없으면 nextest는 4로 끝나고 rein은 2를 반환합니다.
+- nextest는 문서 테스트를 실행하지 않습니다. `cargo test --doc`을 별도의 검사로 추가하세요.
+- 워크스페이스에서는 `args`에 `--workspace`를 추가하세요. 추가하지 않으면 다른 크레이트의 테스트가
+  빠집니다.
+- `.config/nextest.toml`은 어떤 테스트를 실행할지 결정합니다. 그래서 사람이 리뷰해야 하는 파일로
+  지정했습니다.

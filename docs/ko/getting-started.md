@@ -1,16 +1,16 @@
 # 시작하기
 
-작은 프로젝트를 만들어 rein 에 판정을 맡기고, 한 번 막혀 보고, 통과한다. 10분쯤
-걸린다. 파일이 적게 드는 Python 과 pytest 를 예로 쓴다. rein 은 둘 다 모르며, 다른
-도구를 써도 순서는 같다.
+작은 프로젝트를 만들어 rein으로 판정해 보고, 한 번 막힌 다음 통과하는 과정까지 따라 해
+봅니다. 10분 정도 걸립니다. 필요한 파일이 적은 Python과 pytest를 예로 들지만, rein은 두
+도구를 따로 알지 못합니다. 다른 도구를 써도 순서는 같습니다.
 
-## 필요한 것
+## 준비물
 
-- PATH 에 있는 `rein`: [설치](../../README.ko.md#설치) 를 본다.
-- git, Python, pytest. `pipx install pytest` 로 설치하면 pytest 가 PATH 에 들어간다.
-- Linux 나 macOS 의 셸. Windows 에서는 Git Bash 를 쓴다.
+- `rein`: PATH에 있어야 합니다. [설치](../../README.ko.md#설치) 방법을 참고하세요.
+- git, Python, pytest: `pipx install pytest`로 설치하면 pytest가 PATH에 추가됩니다.
+- Linux나 macOS의 셸: Windows에서는 Git Bash를 사용하세요.
 
-## 테스트가 하나 있는 프로젝트
+## 테스트가 하나 있는 프로젝트 만들기
 
 ```sh
 mkdir shop
@@ -19,14 +19,14 @@ git init -b main
 mkdir tests
 ```
 
-`pricing.py` 로 저장한다:
+`pricing.py`로 저장하세요.
 
 ```python
 def total(prices):
     return sum(prices)
 ```
 
-이것은 `tests/test_pricing.py`:
+`tests/test_pricing.py`로 저장하세요.
 
 ```python
 from pricing import total
@@ -36,15 +36,15 @@ def test_total_adds_the_prices():
     assert total([1000, 2500]) == 3500
 ```
 
-이것은 `pyproject.toml`. 테스트가 코드를 찾게 한다:
+`pyproject.toml`로 저장하세요. 테스트에서 코드를 찾을 수 있게 해 주는 설정입니다.
 
 ```toml
 [tool.pytest.ini_options]
 pythonpath = ["."]
 ```
 
-이것은 `.gitignore`. 검사가 남긴 파일을 git 이 무시하지 않으면 소스가 바뀐 것으로
-보인다:
+`.gitignore`로 저장하세요. 검사하면서 생긴 파일을 git이 무시하지 않으면, rein은 소스가 바뀐
+것으로 판단합니다.
 
 ```gitignore
 __pycache__/
@@ -58,49 +58,49 @@ git commit -m "A shop"
 
 ## rein 적용하기
 
-`rein init` 은 알아야 할 것을 묻는다. 여기서는 복사해 쓸 수 있게 답을 옵션으로
-적었다:
+`rein init`은 필요한 내용을 하나씩 물어봅니다. 여기서는 그대로 복사해 쓸 수 있도록 답을
+옵션으로 적었습니다.
 
 ```sh
 rein init --test "pytest --junitxml=out/junit.xml" --test-results out/junit.xml --human pyproject.toml
 ```
 
-- `--test` 와 `--test-results`: 명령과, 그 명령이 결과를 쓰는 파일.
-- `--human`: 그 명령이 무엇을 검사할지 정하는 파일. 이 파일의 변경은 사람이
-  리뷰한다.
+- `--test`, `--test-results`: 테스트를 실행하는 명령과, 그 명령이 결과를 저장하는 파일입니다.
+- `--human`: 테스트 대상을 정하는 설정 파일입니다. 이 파일이 바뀌면 사람이 리뷰해야 합니다.
 
-그래도 린터와 리뷰할 사람은 묻는다. 두 번 다 Enter 를 누른다. 리뷰할 사람이 없으면
-rein 은 판정을 강제하는 서버가 없다고 적어 두고, 판정할 때마다 그 사실을 알린다.
-바꾸는 법은 [GitHub](github.md) 에 있다.
+린터와 리뷰할 사람은 따로 물어봅니다. 지금은 두 번 모두 Enter를 누르세요. 리뷰할 사람을
+지정하지 않으면 rein은 판정을 강제하는 서버가 없다고 기록하고, 판정할 때마다 그 사실을 알려
+줍니다. 나중에 바꾸는 방법은 [GitHub](github.md) 문서에 있습니다.
 
-새로 생긴 파일:
+다음 파일이 새로 생깁니다.
 
-| 파일 | 쓰임 |
+| 파일 | 용도 |
 |---|---|
-| `rein.toml` | 어떤 검사를 돌리고 무엇을 누가 소유하는지: [설정](configuration.md) |
-| `AGENTS.md` | 에이전트에게 rein 과 일하는 법을 알려 준다 |
-| `TRUST.md` | 판정을 어디까지 믿을 수 있는지 사람에게 알려 준다 |
-| `.rein/baseline/tests.json` | 지금 있는 테스트의 목록. 사라지면 알아챈다 |
+| `rein.toml` | 실행할 검사와 파일별 담당을 정하는 [설정](configuration.md) |
+| `AGENTS.md` | 에이전트에게 rein을 쓰는 방법을 알려 주는 안내 |
+| `TRUST.md` | 판정을 어디까지 믿을 수 있는지 사람에게 알려 주는 안내 |
+| `.rein/baseline/tests.json` | 현재 테스트 목록. 테스트가 사라지면 알아챌 수 있습니다 |
 
-`.gitignore` 에도 두 줄이 더해진다. rein 이 쓰는 폴더와 테스트 결과 파일이다.
+`.gitignore`에도 rein이 사용하는 폴더와 테스트 결과 파일, 이렇게 두 줄이 추가됩니다.
 
 ```sh
 git add -A
 git commit -m "Use rein"
 ```
 
-Codex 와 Cursor 는 `AGENTS.md` 를 읽는다. Claude Code 는 `CLAUDE.md` 를 읽으므로 그
-파일에 `@AGENTS.md` 한 줄을 넣는다.
+Codex와 Cursor는 `AGENTS.md`를 읽습니다. Claude Code는 `CLAUDE.md`를 읽으므로, 그 파일에
+`@AGENTS.md` 한 줄을 추가하세요.
 
-## 막혀 본다
+## 막히는 경우 보기
 
-이제 에이전트가 되어 본다. 30000 이상이면 배송비를 받지 않기로 했다:
+이제 에이전트가 된 것처럼 코드를 바꿔 보겠습니다. 30,000원 이상 주문하면 배송비를 받지 않기로
+했다고 가정합니다.
 
 ```sh
 git switch -c free-delivery
 ```
 
-`pricing.py` 로 저장한다:
+`pricing.py`를 이렇게 바꾸세요.
 
 ```python
 def total(prices):
@@ -115,8 +115,8 @@ def delivery(prices):
 rein verify full
 ```
 
-테스트는 통과하는데 종료 코드는 `1` 이다. 여기와 아래의 출력은 줄여서 적었다. 영어로
-나오면 `--lang ko` 를 붙이거나 `rein.toml` 에 `lang = "ko"` 를 적는다:
+테스트는 통과했지만 종료 코드는 `1`입니다. 이 문서의 출력은 일부만 줄여서 보여 줍니다. 영어로
+나온다면 `--lang ko`를 붙이거나 `rein.toml`에 `lang = "ko"`를 적으세요.
 
 ```text
   통과  repo:test     0.1s  (테스트 1개)
@@ -125,15 +125,15 @@ rein verify full
 verdict: 1 위반
 ```
 
-이 규칙이 왜 있는지는 `rein rules CORE-CON-001` 이 말해 준다.
+이 규칙이 왜 필요한지는 `rein rules CORE-CON-001`로 확인할 수 있습니다.
 
-## 무엇이 참이어야 하는지 적는다
+## 무엇이 참이어야 하는지 적기
 
 ```sh
 rein contract new delivery
 ```
 
-파일 두 개가 생긴다. `contracts/delivery/acceptance.toml` 을 이렇게 저장한다:
+파일이 두 개 생깁니다. `contracts/delivery/acceptance.toml`을 이렇게 바꾸세요.
 
 ```toml
 kind = "feature"
@@ -147,8 +147,7 @@ text = "Delivery is free from 30000 on, and costs 3000 below that"
 verify = "test"
 ```
 
-`contracts/delivery/spec.md` 는 이렇게 저장한다. 자기 말로 쓰면 되고, 한국어로 써도
-된다:
+`contracts/delivery/spec.md`는 이렇게 바꾸세요. 자유롭게 써도 되고, 한국어로 써도 됩니다.
 
 ```markdown
 # delivery
@@ -161,17 +160,17 @@ order is worth it.
 rein verify full
 ```
 
-이번에는 `3` 이다. 변경에 계약은 생겼지만, 그 계약이 지켜졌다는 증거가 없다:
+이번에는 `3`이 나옵니다. 계약은 생겼지만, 계약을 지켰다는 증거가 아직 없기 때문입니다.
 
 ```text
 [CORE-CON-006] 이번 실행에서 통과한 테스트가 없는 기준: delivery AC-001 → 테스트 이름에 넣을 것: `delivery::AC-001`
 verdict: 3 판정 불가
 ```
 
-## 참이라는 것을 보인다
+## 지켰다는 것을 증명하기
 
-Python 의 이름에는 `::` 를 쓸 수 없어서 테스트의 속성에 적는다.
-`tests/test_pricing.py` 로 저장한다:
+Python에서는 이름에 `::`를 쓸 수 없으므로, 테스트의 속성에 기준을 적습니다.
+`tests/test_pricing.py`를 이렇게 바꾸세요.
 
 ```python
 from pricing import delivery, total
@@ -196,12 +195,12 @@ rein verify full
 verdict: 0 통과
 ```
 
-판정 위에 고지가 몇 줄 나온다. 막는 것이 아니라, 새 계약처럼 리뷰어가 봐야 할 것을
-알려 주는 것이다.
+판정 결과 위에 알림이 몇 줄 나옵니다. 통과를 막는 오류가 아니라, 새로 추가한 계약처럼 리뷰어가
+확인해야 할 내용입니다.
 
-실패한 적이 없는 테스트는 아무것도 증명하지 못한다. `pricing.py` 의 `>=` 를 `>` 로
-바꾸고 `rein verify full` 을 다시 돌린다. `1` 로 끝나고 그 테스트의 이름이 나온다.
-그런 다음 `>=` 로 되돌린다.
+한 번도 실패한 적이 없는 테스트는 아무것도 증명하지 못합니다. `pricing.py`의 `>=`를 `>`로 바꾸고
+`rein verify full`을 다시 실행해 보세요. 실패한 테스트의 이름이 나오고 `1`로 끝납니다. 확인했으면
+다시 `>=`로 되돌리세요.
 
 ```sh
 git add -A
@@ -209,14 +208,15 @@ git commit -m "Free delivery from 30000 on"
 rein verify full --mode commit
 ```
 
-`--mode commit` 은 브랜치가 `main` 에서 갈라진 뒤 커밋한 것을 모두 판정한다.
-커밋하지 않은 파일이 있으면 `2` 로 끝난다. CI 도 이렇게 판정한다.
+`--mode commit`은 브랜치가 `main`에서 갈라진 뒤에 커밋한 내용을 모두 판정합니다. 커밋하지 않은
+파일이 있으면 `2`로 끝납니다. CI에서도 이 방식을 사용합니다.
 
-## 다음에 할 것
+## 다음 단계
 
-- push 하기 전에 판정하게 한다: `rein setup` 을 저장소를 복제할 때마다 한 번.
-- 통과하지 못한 변경을 서버가 거절하게 한다: [GitHub](github.md).
-- 자기 일의 계약을 쓴다: [계약](contracts.md).
-- 자기 도구를 붙인다: [설정](configuration.md) 과, [nextest](recipes/nextest.md) 와
-  [pytest](recipes/pytest.md) 예시.
-- rein 이 어딘가에서 돌지 않으면 `rein doctor` 가 빠진 것을 말해 준다.
+- push하기 전에 자동으로 판정하려면 `rein setup`을 실행하세요. 저장소를 새로 복제할 때마다 한
+  번씩 실행해야 합니다.
+- 통과하지 못한 변경이 병합되지 않게 하려면 [GitHub](github.md) 문서를 보세요.
+- 실제 작업에 쓸 계약을 작성하려면 [계약](contracts.md) 문서를 보세요.
+- 사용하는 도구를 연결하려면 [설정](configuration.md) 문서와 [nextest](recipes/nextest.md),
+  [pytest](recipes/pytest.md) 예시를 보세요.
+- rein이 제대로 실행되지 않으면 `rein doctor`로 무엇이 빠졌는지 확인하세요.
