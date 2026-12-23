@@ -238,6 +238,12 @@ mod install {
             Some(1) => assert!(there == old, "{}", said(&out)),
             code => panic!("{code:?}: {}", said(&out)),
         }
+        // Windows may keep the old one under another name while it runs.
+        let mut files = place.files("my bin");
+        files.retain(|name| !name.starts_with("rein.exe~RF"));
+        assert_eq!(files, [EXE], "{}", said(&out));
+        let out = place.install();
+        assert_eq!(out.status.code(), Some(0), "{}", said(&out));
         assert_eq!(place.files("my bin"), [EXE], "{}", said(&out));
     }
 

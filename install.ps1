@@ -113,6 +113,10 @@ function Install-Rein {
             throw "Could not replace $target; is it running? $_"
         }
         $new = $null
+        # What Windows calls the old one while it still runs. It goes now, or
+        # with the next installation.
+        Get-ChildItem -LiteralPath $dir -Filter 'rein.exe~RF*.TMP' -Force -ErrorAction SilentlyContinue |
+            Remove-Item -Force -ErrorAction SilentlyContinue
     } finally {
         # A file that something still holds must not hide how it went.
         if ($new) { Remove-Item -LiteralPath $new -Force -ErrorAction SilentlyContinue }
