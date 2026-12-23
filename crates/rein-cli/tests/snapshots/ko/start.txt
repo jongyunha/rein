@@ -1,0 +1,25 @@
+$ rein verify fast
+rein verify fast  실행 …  모드=worktree  base=main (merge-base …)
+[CORE-CFG-001] rein.toml 이 잘못됨 → TOML parse error at line 2, column 8
+      |
+    2 | lang = 1
+      |        ^
+    invalid type: integer `1`, expected a string
+[CORE-POL-002] base 브랜치(main)의 정책이 깨져 있음. 이 변경이 원인이 아님 → 정책 파일만 고치는 PR 을 먼저 병합할 것
+verdict: 2 도구 오류
+[2]
+
+$ rein verify fast
+rein verify fast  실행 …  모드=worktree  base=main (merge-base …)
+[CORE-CFG-001] 저장소 뿌리에 rein.toml 이 없음 → `rein init` 을 실행하거나 rein.toml 을 추가
+verdict: 2 도구 오류
+[2]
+
+$ rein init
+[CORE-ARG-004] 물어볼 사람이 없어 아무것도 쓰지 않음 → `--test` 와 `--test-results` 를 함께 주거나 `--lint` 를 줄 것. 셋 다 주어도 됨. 무엇을 검사할지 정하는 파일은 `--human`, 정책을 리뷰할 사람은 `--owner` 로 적을 것. 모르면 사람에게 물을 것
+[2]
+
+$ rein init --test make test | tee log
+[CORE-ARG-004] 셸이 있어야 하는 명령임(`|`): make test | tee log → rein 은 셸 없이 프로그램을 실행함. 명령을 저장소의 스크립트 파일로 옮기고 그 스크립트를 적을 것. 글자 그대로의 뜻이면 작은따옴표로 감쌀 것
+[2]
+

@@ -1,0 +1,4 @@
+# A test script that says all is well but writes nothing.
+exit = 3
+rules = ["CORE-RUN-003"]
+repo = "fixtures/shell"

@@ -1,0 +1,29 @@
+diff --git a/contracts/cleanup/acceptance.toml b/contracts/cleanup/acceptance.toml
+new file mode 100644
+index 0000000..c20331b
+--- /dev/null
++++ b/contracts/cleanup/acceptance.toml
+@@ -0,0 +1,2 @@
++kind = "chore"
++covers = ["src/**", "tests/**"]
+diff --git a/contracts/cleanup/spec.md b/contracts/cleanup/spec.md
+new file mode 100644
+index 0000000..95a7a27
+--- /dev/null
++++ b/contracts/cleanup/spec.md
+@@ -0,0 +1,3 @@
++# Clean up
++
++One test less.
+diff --git a/tests/greet.sh b/tests/greet.sh
+index c9604c7..71cf300 100644
+--- a/tests/greet.sh
++++ b/tests/greet.sh
+@@ -14,7 +14,3 @@ test_needs_a_name() {
+   greet 2>/dev/null || status=$?
+   [ $status -eq 2 ]
+ }
+-
+-test_keeps_spaces_in_a_name() {
+-  [ "$(greet "Ada  Lovelace")" = "Hello, Ada  Lovelace!" ]
+-}

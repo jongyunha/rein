@@ -1,0 +1,190 @@
+name: release
+
+# A tag makes a draft, which a person publishes. Started by hand, it only
+# builds and tries the files.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Also brings origin/main, on which the commit has to be.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: cargo xtask release-check "$TAG"
+        env:
+          TAG: ${{ github.ref_name }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-scripts
+          if-no-files-found: error
+          path: |
+            install.sh
+            install.ps1
+
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            # Then no runtime has to be installed. musl is static anyway.
+            rustflags: -C target-feature=+crt-static
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      RUSTFLAGS: ${{ matrix.rustflags }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: rustup target add "$TARGET"
+      - run: cargo build --locked --release --bin rein --target "$TARGET"
+      - name: Pack it as the scripts expect it
+        run: |
+          mkdir -p stage dist
+          cp LICENSE stage/
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp "target/$TARGET/release/rein.exe" stage/
+            cd stage
+            # The tar of Windows, which can write zip files.
+            "$SYSTEMROOT/System32/tar.exe" -a -cf "../dist/rein-$TARGET.zip" rein.exe LICENSE
+          else
+            cp "target/$TARGET/release/rein" stage/
+            tar -czf "dist/rein-$TARGET.tar.gz" -C stage rein LICENSE
+          fi
+      - name: Linked statically
+        if: runner.os == 'Linux'
+        run: |
+          readelf --program-headers stage/rein > headers.txt
+          grep LOAD headers.txt
+          if grep INTERP headers.txt; then
+            echo "::error::rein asks for a dynamic loader"
+            exit 1
+          fi
+      - name: Offer it as a release does
+        run: |
+          mkdir -p site/latest/download
+          cp dist/* site/latest/download/
+          cd site/latest/download
+          if command -v sha256sum; then
+            sha256sum rein-* > SHA256SUMS
+          else
+            shasum -a 256 rein-* > SHA256SUMS
+          fi
+          cd "$GITHUB_WORKSPACE"
+          here=$PWD
+          if [ "$RUNNER_OS" = Windows ]; then here=/$(cygpath -m "$PWD"); fi
+          echo "REIN_BASE_URL=file://$here/site" >> "$GITHUB_ENV"
+      - name: Install it with install.sh, and judge a small repository
+        run: |
+          sh ./install.sh
+          REIN="$REIN_INSTALL_DIR/rein" fixtures/run.sh shell
+        env:
+          REIN_INSTALL_DIR: installed/sh
+      - name: The same with install.ps1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          .\install.ps1
+          & "$env:REIN_INSTALL_DIR\rein.exe" --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+        env:
+          REIN_INSTALL_DIR: installed\ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.target }}
+          if-no-files-found: error
+          path: dist/
+
+  # The only job that can change anything. It runs nothing from this
+  # repository, and nothing that was built.
+  draft:
+    needs: [check, ci, build]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: List the checksums, and take the programs out
+        run: |
+          cd dist
+          test "$(find . -type f | wc -l)" -eq 7
+          mkdir ../programs
+          for file in rein-*.tar.gz; do
+            tar -xzOf "$file" rein > "../programs/${file%.tar.gz}"
+          done
+          for file in rein-*.zip; do
+            unzip -p "$file" rein.exe > "../programs/${file%.zip}.exe"
+          done
+          test "$(find ../programs -type f -size +100k | wc -l)" -eq 5
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+      # Of the programs too: the archive is gone after an installation.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/*
+            programs/*
+      - name: Make the draft
+        run: |
+          # The tag may have moved while all of this was built.
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          # gh would make a second draft beside one that is not complete.
+          names=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          if grep -Fxq -- "$TAG" <<< "$names"; then
+            echo "::error::There is a release or a draft of $TAG already; look at it and delete it first"
+            exit 1
+          fi
+          # Such as v0.2.0-rc.1, which nobody should get as the latest one.
+          pre=false
+          case "$TAG" in *-*) pre=true ;; esac
+          gh release create "$TAG" --draft --verify-tag --prerelease="$pre" \
+            --title "$TAG" --generate-notes dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}

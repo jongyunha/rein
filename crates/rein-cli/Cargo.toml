@@ -1,0 +1,36 @@
+[package]
+name = "rein-cli"
+description = "Command-line interface of rein, a language-agnostic agent harness"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "rein"
+path = "src/main.rs"
+
+[dependencies]
+rein-core.workspace = true
+clap.workspace = true
+ctrlc.workspace = true
+semver.workspace = true
+serde_json.workspace = true
+fluent-bundle.workspace = true
+fluent-syntax.workspace = true
+unic-langid.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+sys-locale.workspace = true
+
+[dev-dependencies]
+toml.workspace = true
+regex.workspace = true
+jsonschema.workspace = true
+tempfile.workspace = true
+sha2.workspace = true
+hex.workspace = true
+
+[lints]
+workspace = true

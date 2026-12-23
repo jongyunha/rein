@@ -1,0 +1,5 @@
+# No test is found any more.
+exit = 3
+rules = ["CORE-RUN-004"]
+contract = "greeting"
+repo = "fixtures/shell"

@@ -1,0 +1,14 @@
+{
+  "format": "rein-test-baseline",
+  "version": 1,
+  "checks": {
+    "shell:test": {
+      "skipped": [],
+      "tests": [
+        "tests/greet.sh :: test_greets_by_name",
+        "tests/greet.sh :: test_keeps_spaces_in_a_name",
+        "tests/greet.sh :: test_needs_a_name"
+      ]
+    }
+  }
+}

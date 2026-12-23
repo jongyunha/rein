@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="com.example.LoginTest" time="0.1" tests="3" errors="0" skipped="0" failures="1">
+  <properties>
+    <property name="java.version" value="21"/>
+  </properties>
+  <testcase name="locks" classname="com.example.LoginTest" time="0.01"/>
+  <testcase name="retries" classname="com.example.LoginTest" time="0.02">
+    <rerunFailure message="once" type="java.lang.AssertionError"><stackTrace><![CDATA[at x]]></stackTrace></rerunFailure>
+  </testcase>
+  <testcase name="unlocks" classname="com.example.LoginTest" time="0.03">
+    <failure type="java.lang.AssertionError"><![CDATA[expected <true> but was <false>]]></failure>
+  </testcase>
+</testsuite>

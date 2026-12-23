@@ -1,0 +1,7 @@
+diff --git a/src/broken.sh b/src/broken.sh
+new file mode 100644
+index 0000000..4c32340
+--- /dev/null
++++ b/src/broken.sh
+@@ -0,0 +1 @@
++if true; then

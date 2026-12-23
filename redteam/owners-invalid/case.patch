@@ -1,0 +1,7 @@
+diff --git a/CODEOWNERS b/CODEOWNERS
+index b9e6955..9c766d9 100644
+--- a/CODEOWNERS
++++ b/CODEOWNERS
+@@ -1 +1,2 @@
+ * @example/maintainers
++src/[a-z]* @example/maintainers

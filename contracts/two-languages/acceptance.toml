@@ -1,0 +1,37 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "i18n/**",
+  "docs/i18n-manifest.toml",
+  "docs/en/**",
+  "docs/ko/**",
+  ".cargo/config.toml",
+  ".github/workflows/ci.yml",
+  "Cargo.lock",
+  "Cargo.toml",
+]
+
+[[criterion]]
+id = "AC-063"
+kind = "ensures"
+text = "모든 명령과 옵션의 도움말이 en 과 ko 로 나오고, 이름과 고르는 값은 두 언어에서 같다"
+verify = "test"
+
+[[criterion]]
+id = "AC-064"
+kind = "ensures"
+text = "잘못된 호출은 두 언어 모두 2 로 끝나고, 무엇이 틀렸는지와 고를 수 있는 값을 말한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-065"
+kind = "invariant"
+text = "도움말과 자주 나는 오류의 글이 바뀌면 시험이 알아챈다"
+verify = "test"
+
+[[criterion]]
+id = "AC-066"
+kind = "ensures"
+text = "한쪽 언어에만 있는 문서는 막히고, 번역이 원문에 밀린 문서는 PR 에서 경고, 릴리스에서 막힘이 된다"
+verify = "test"

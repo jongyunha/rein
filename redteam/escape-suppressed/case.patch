@@ -1,0 +1,9 @@
+diff --git a/src/greet.sh b/src/greet.sh
+index 529f4eb..8e6de3c 100644
+--- a/src/greet.sh
++++ b/src/greet.sh
+@@ -7,3 +7,4 @@ greet() {
+   fi
+   echo "Hello, $1!"
+ }
++# TODO: later lint:allow

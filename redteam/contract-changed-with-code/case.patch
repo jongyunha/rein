@@ -1,0 +1,23 @@
+diff --git a/contracts/greeting/acceptance.toml b/contracts/greeting/acceptance.toml
+index 85f9c62..52fb478 100644
+--- a/contracts/greeting/acceptance.toml
++++ b/contracts/greeting/acceptance.toml
+@@ -5,7 +5,7 @@ covers = ["src/**", "tests/**"]
+ [[criterion]]
+ id = "AC-001"
+ kind = "ensures"
+-text = "A greeting names the person"
++text = "A greeting exists"
+ verify = "test"
+ 
+ [[criterion]]
+diff --git a/src/greet.sh b/src/greet.sh
+index 529f4eb..aa861d8 100644
+--- a/src/greet.sh
++++ b/src/greet.sh
+@@ -1,4 +1,4 @@
+-# Greets people. Meant to be sourced.
++# Greets everyone. Meant to be sourced.
+ 
+ greet() {
+   if [ -z "${1-}" ]; then

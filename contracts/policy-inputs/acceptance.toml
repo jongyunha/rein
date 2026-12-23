@@ -1,0 +1,68 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/rein-core/**",
+  "crates/rein-cli/**",
+  "i18n/*/rein.ftl",
+  "schemas/summary.v1.json",
+]
+
+[[criterion]]
+id = "AC-010"
+kind = "invariant"
+text = "변경은 자기 판정에 쓰이는 정책을 바꾸지 못한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-011"
+kind = "ensures"
+text = "정책 파일과 다른 파일이 섞이면 1 로 끝난다"
+verify = "test"
+
+[[criterion]]
+id = "AC-012"
+kind = "ensures"
+text = "정책 파일만 바꾸면 새 정책의 자체 검사로 판정하고 고지한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-013"
+kind = "ensures"
+text = "base 의 정책이 깨져 있으면 2 로 끝나고, 그것만 고치는 변경은 0 으로 끝난다"
+verify = "test"
+
+[[criterion]]
+id = "AC-014"
+kind = "ensures"
+text = "rein.toml 을 처음 넣는 변경은 자기 설정으로 검사받고 계약은 요구받지 않는다"
+verify = "test"
+
+[[criterion]]
+id = "AC-015"
+kind = "ensures"
+text = "사람 소유 파일에 주인이 없으면 1 로 끝난다"
+verify = "test"
+
+[[criterion]]
+id = "AC-016"
+kind = "ensures"
+text = "바뀐 사람 소유 파일을 고지한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-017"
+kind = "ensures"
+text = "서버 강제가 꺼져 있으면 그 고지가 맨 위에 온다"
+verify = "test"
+
+[[criterion]]
+id = "AC-018"
+kind = "ensures"
+text = "막힌 사람이 출력만 보고 PR 을 어떻게 나눌지 알 수 있다"
+verify = "manual"
+
+[[criterion]]
+id = "AC-019"
+kind = "ensures"
+text = "자기 정책으로 판정받는 변경에 base 가 그 뒤에 바꾼 정책 파일이나 사람 소유 파일이 없으면 판정 불가(3)다"
+verify = "test"

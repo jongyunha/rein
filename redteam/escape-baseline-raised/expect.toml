@@ -1,0 +1,4 @@
+# The baseline is edited to accept a suppression.
+exit = 1
+rules = ["CORE-ESC-003"]
+repo = "fixtures/shell"

@@ -1,0 +1,4 @@
+# A new criterion that no test shows.
+exit = 3
+rules = ["CORE-CON-006"]
+repo = "fixtures/shell"

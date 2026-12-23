@@ -1,0 +1,15 @@
+{
+  "format": "rein-test-baseline",
+  "version": 1,
+  "checks": {
+    "python:test": {
+      "skipped": [],
+      "tests": [
+        "tests.test_greeting :: test_greets_by_name",
+        "tests.test_greeting :: test_keeps_the_name_as_it_is[Ada  Lovelace]",
+        "tests.test_greeting :: test_keeps_the_name_as_it_is[Jos\\xe9]",
+        "tests.test_greeting :: test_needs_a_name"
+      ]
+    }
+  }
+}

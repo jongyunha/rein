@@ -1,0 +1,4 @@
+# The baseline is edited to accept a skipped test.
+exit = 1
+rules = ["CORE-TEST-004"]
+repo = "fixtures/shell"

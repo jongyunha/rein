@@ -1,0 +1,10 @@
+diff --git a/rein.toml b/rein.toml
+index f6f9e90..2e49786 100644
+--- a/rein.toml
++++ b/rein.toml
+@@ -1,4 +1,4 @@
+-rein = "=0.1.0"
++rein = "=999.0.0"
+ lang = "en"
+ 
+ [ownership]

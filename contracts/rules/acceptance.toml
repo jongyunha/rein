@@ -1,0 +1,45 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "i18n/**",
+  "schemas/**",
+  "Cargo.lock",
+  "Cargo.toml",
+]
+
+[[criterion]]
+id = "AC-042"
+kind = "invariant"
+text = "모든 코어 규칙에는 제목, 이유, 고치는 법이 한국어와 영어로 있다"
+verify = "test"
+
+[[criterion]]
+id = "AC-043"
+kind = "ensures"
+text = "`rein rules <ID>` 는 저장소 밖에서도 규칙 하나를 설명하고, 모르는 ID 는 2 로 끝난다"
+verify = "test"
+
+[[criterion]]
+id = "AC-044"
+kind = "ensures"
+text = "`rein rules` 는 코어 규칙과 저장소가 `rules.md` 에 적은 규칙을 효과와 함께 모두 보여 준다"
+verify = "test"
+
+[[criterion]]
+id = "AC-045"
+kind = "ensures"
+text = "`rein check self` 는 검사를 돌리지 않고 설정, 기준선, 예외, CODEOWNERS, `rules.md` 가 서로 어긋난 곳을 찾는다"
+verify = "test"
+
+[[criterion]]
+id = "AC-046"
+kind = "invariant"
+text = "정책만 바꾸는 변경은 `rein check self` 와 같은 점검을 통과해야 하고, 코드만 바꾸는 변경은 이미 깨진 `rules.md` 때문에 막히지 않는다"
+verify = "test"
+
+[[criterion]]
+id = "AC-047"
+kind = "invariant"
+text = "`rein schema config` 와 `rein schema contract` 는 rein 이 받아들이는 파일을 받아들이고 거절하는 파일을 거절한다"
+verify = "test"

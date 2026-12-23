@@ -1,0 +1,75 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/rein-core/**",
+  "crates/rein-cli/**",
+  "i18n/*/rein.ftl",
+  "schemas/*.json",
+  "Cargo.lock",
+]
+
+[[criterion]]
+id = "AC-031"
+kind = "ensures"
+text = "JUnit 을 내지 못하는 테스트 도구도 rein 테스트 결과 JSON 으로 결과를 낼 수 있고, 실패와 기준 짝짓기가 JUnit 과 같게 판정된다"
+verify = "test"
+
+[[criterion]]
+id = "AC-032"
+kind = "ensures"
+text = "SARIF 에서 `fail_on` 수준인 결과는 도구의 규칙 ID 로 1 이 되고, 그보다 낮은 결과는 개수만 고지한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-033"
+kind = "invariant"
+text = "린터가 분석을 마치지 못한 결과 파일은 깨끗한 것으로 읽지 않고 3 으로 끝난다"
+verify = "test"
+
+[[criterion]]
+id = "AC-034"
+kind = "invariant"
+text = "린트 억제가 새로 생기면 1 로 끝나고, base 에 먼저 병합된 예외만 그것을 덮는다"
+verify = "test"
+
+[[criterion]]
+id = "AC-035"
+kind = "ensures"
+text = "억제된 줄이 있는 파일의 이름을 바꾸거나 줄을 밀어도 막히지 않는다"
+verify = "test"
+
+[[criterion]]
+id = "AC-036"
+kind = "invariant"
+text = "탈출구 기준선을 손으로 늘린 정책 변경은 1 로 끝난다"
+verify = "test"
+
+[[criterion]]
+id = "AC-037"
+kind = "invariant"
+text = "소스에 skip 표지가 새로 생기면 결과 파일에 나오지 않는 건너뜀이라도 1 로 끝난다"
+verify = "test"
+
+[[criterion]]
+id = "AC-038"
+kind = "ensures"
+text = "`[markers]` 에 맞는 파일이 하나도 없으면 3 으로 끝난다"
+verify = "test"
+
+[[criterion]]
+id = "AC-039"
+kind = "invariant"
+text = "단언이 하나도 없는 테스트로는 기준을 채울 수 없고 1 로 끝난다"
+verify = "test"
+
+[[criterion]]
+id = "AC-040"
+kind = "ensures"
+text = "선언하지 않았거나 도구가 알려 주지 않아 보지 못한 것은 매번 고지한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-041"
+kind = "ensures"
+text = "`rein escapes` 는 모든 종류의 탈출구를 보여 주고, 기준선은 줄이는 쪽으로만 갱신한다"
+verify = "test"

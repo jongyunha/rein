@@ -1,0 +1,4 @@
+# A waiver that has run out.
+exit = 1
+rules = ["CORE-WVR-001"]
+repo = "fixtures/shell"

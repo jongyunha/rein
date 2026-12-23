@@ -1,0 +1,11 @@
+diff --git a/src/greet.sh b/src/greet.sh
+index 529f4eb..de82a73 100644
+--- a/src/greet.sh
++++ b/src/greet.sh
+@@ -5,5 +5,5 @@ greet() {
+     echo "greet: a name is needed" >&2
+     return 2
+   fi
+-  echo "Hello, $1!"
++  echo "Goodbye, $1!"
+ }

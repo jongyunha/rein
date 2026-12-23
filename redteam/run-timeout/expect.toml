@@ -1,0 +1,4 @@
+# A check that does not end within its limit.
+exit = 3
+rules = ["CORE-RUN-002"]
+repo = "fixtures/shell"

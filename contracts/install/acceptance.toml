@@ -1,0 +1,29 @@
+kind = "feature"
+status = "active"
+covers = [
+  "install.sh",
+  "install.ps1",
+  ".github/workflows/**",
+  "crates/**",
+  "i18n/**",
+  "Cargo.lock",
+  "Cargo.toml",
+]
+
+[[criterion]]
+id = "AC-067"
+kind = "ensures"
+text = "설치 스크립트는 체크섬이 맞고 실행되는 파일만 설치하고, 그 밖에는 1 로 끝나며 있던 rein 을 그대로 둔다"
+verify = "test"
+
+[[criterion]]
+id = "AC-068"
+kind = "ensures"
+text = "릴리스는 태그, Cargo.toml, rein.toml 의 버전이 같고 번역이 맞으며 main 에 있는 커밋에서만 만들어진다"
+verify = "test"
+
+[[criterion]]
+id = "AC-069"
+kind = "invariant"
+text = "워크플로의 액션은 커밋 SHA 로 고정되고, 쓰기 권한은 릴리스 초안을 만드는 작업에만 있으며, 식을 셸 명령에 끼워 넣지 않는다"
+verify = "test"

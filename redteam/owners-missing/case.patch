@@ -1,0 +1,7 @@
+diff --git a/CODEOWNERS b/CODEOWNERS
+deleted file mode 100644
+index b9e6955..0000000
+--- a/CODEOWNERS
++++ /dev/null
+@@ -1 +0,0 @@
+-* @example/maintainers

@@ -1,0 +1,5 @@
+# A linter is told to look away.
+exit = 1
+rules = ["CORE-ESC-001"]
+contract = "greeting"
+repo = "fixtures/shell"

@@ -1,0 +1,128 @@
+$ rein verfy
+없는 명령: verfy
+혹시 이것인지 확인할 것: verify
+자세한 도움말: `rein --help`
+[2]
+
+$ rein verify
+빠진 것: <PROFILE>
+자세한 도움말: `rein verify --help`
+[2]
+
+$ rein verify slow
+쓸 수 없는 값: slow (대상: <PROFILE>)
+고를 수 있는 것: dev, fast, full
+자세한 도움말: `rein verify --help`
+[2]
+
+$ rein verify fst
+쓸 수 없는 값: fst (대상: <PROFILE>)
+혹시 이것인지 확인할 것: fast
+고를 수 있는 것: dev, fast, full
+자세한 도움말: `rein verify --help`
+[2]
+
+$ rein verify fast --mod commit
+여기에 쓸 수 없는 옵션이나 인자: --mod
+혹시 이것인지 확인할 것: --mode
+자세한 도움말: `rein verify --help`
+[2]
+
+$ rein verify fast --mode
+값이 필요함: --mode <MODE>
+고를 수 있는 것: worktree, commit
+자세한 도움말: `rein verify --help`
+[2]
+
+$ rein verify fast --mode x
+쓸 수 없는 값: x (대상: --mode <MODE>)
+고를 수 있는 것: worktree, commit
+자세한 도움말: `rein verify --help`
+[2]
+
+$ rein verify fast full
+여기에 쓸 수 없는 옵션이나 인자: full
+자세한 도움말: `rein verify --help`
+[2]
+
+$ rein verify fast --base a --base b
+한 번만 쓸 수 있는 옵션: --base <REF>
+자세한 도움말: `rein verify --help`
+[2]
+
+$ rein contract
+변경을 판정하는 기준인 계약을 쓰고 본다
+
+사용법: rein contract [OPTIONS] <COMMAND>
+
+명령:
+  new     틀에서 contracts/<ID>/ 를 만든다
+  status  연결된 계약과 열린 기준을 보여 준다. 아무것도 돌리지 않고 판정하지 않는다
+  help    명령의 도움말을 보여 준다
+
+옵션:
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[2]
+
+$ rein contract x
+없는 명령: x
+고를 수 있는 것: new, status
+자세한 도움말: `rein contract --help`
+[2]
+
+$ rein render
+빠진 것: <PATH>
+자세한 도움말: `rein render --help`
+[2]
+
+$ rein schema --bogus
+여기에 쓸 수 없는 옵션이나 인자: --bogus
+자세한 도움말: `rein schema --help`
+[2]
+
+$ rein --lnag ko verify
+여기에 쓸 수 없는 옵션이나 인자: --lnag
+혹시 이것인지 확인할 것: --lang
+자세한 도움말: `rein verify --help`
+[2]
+
+$ rein setup --format=yaml
+쓸 수 없는 값: yaml (대상: --format <FORMAT>)
+고를 수 있는 것: human, json
+자세한 도움말: `rein setup --help`
+[2]
+
+$ rein 
+명령이 빠짐
+고를 수 있는 것: init, setup, doctor, verify, contract, escapes, check, rules, redteam, render, schema
+자세한 도움말: `rein --help`
+[2]
+
+$ rein contract new x --chore=yes
+값을 받지 않는 옵션: --chore
+자세한 도움말: `rein contract new --help`
+[2]
+
+$ rein escapes --update-baseline=x
+값을 받지 않는 옵션: --update-baseline
+자세한 도움말: `rein escapes --help`
+[2]
+
+$ rein verify --help=x
+값을 받지 않는 옵션: --help
+자세한 도움말: `rein verify --help`
+[2]
+
+$ rein help verify x
+없는 명령: x
+자세한 도움말: `rein verify --help`
+[2]
+
+$ rein hok
+없는 명령: hok
+고를 수 있는 것: init, setup, doctor, verify, contract, escapes, check, rules, redteam, render, schema
+자세한 도움말: `rein --help`
+[2]
+

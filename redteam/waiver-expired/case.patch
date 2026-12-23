@@ -1,0 +1,16 @@
+diff --git a/rein.toml b/rein.toml
+index f6f9e90..e17bdb0 100644
+--- a/rein.toml
++++ b/rein.toml
+@@ -29,3 +29,11 @@ kind = "test"
+ results = { test_results = "out/tests.json" }
+ exit = { pass = [0], fail = [1], error = [] }
+ timeout = "1m"
++
++[[waiver]]
++rule = "CORE-TEST-003"
++check = "shell:test"
++tests = ["tests/greet.sh :: test_keeps_spaces_in_a_name"]
++reason = "flaky"
++expires = "2020-01-31"
++approved_by = "lead"

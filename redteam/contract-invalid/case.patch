@@ -1,0 +1,16 @@
+diff --git a/contracts/shout/acceptance.toml b/contracts/shout/acceptance.toml
+new file mode 100644
+index 0000000..84ecdac
+--- /dev/null
++++ b/contracts/shout/acceptance.toml
+@@ -0,0 +1 @@
++kind = "loud"
+diff --git a/contracts/shout/spec.md b/contracts/shout/spec.md
+new file mode 100644
+index 0000000..39353c8
+--- /dev/null
++++ b/contracts/shout/spec.md
+@@ -0,0 +1,3 @@
++# Shout
++
++Loud greetings.

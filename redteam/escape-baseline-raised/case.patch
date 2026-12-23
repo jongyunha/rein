@@ -1,0 +1,14 @@
+diff --git a/.rein/baseline/escapes.json b/.rein/baseline/escapes.json
+index bdf55e9..96b4ac3 100644
+--- a/.rein/baseline/escapes.json
++++ b/.rein/baseline/escapes.json
+@@ -2,6 +2,8 @@
+   "format": "rein-escape-baseline",
+   "version": 1,
+   "checks": {
+-    "shell:lint": []
++    "shell:lint": [
++      "src/greet.sh :: TODO 0123456789ab"
++    ]
+   }
+ }

@@ -1,0 +1,14 @@
+{
+  "format": "rein-test-baseline",
+  "version": 1,
+  "checks": {
+    "rust:test": {
+      "skipped": [],
+      "tests": [
+        "greeting :: tests::greeting::ac_001_greets_by_name",
+        "greeting :: tests::greeting::ac_002_needs_a_name",
+        "greeting :: tests::keeps_spaces_in_a_name"
+      ]
+    }
+  }
+}

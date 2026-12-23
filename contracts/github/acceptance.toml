@@ -1,0 +1,48 @@
+kind = "feature"
+status = "active"
+covers = [
+  "action.yml",
+  "action/**",
+  "install.sh",
+  "install.ps1",
+  ".github/workflows/**",
+  ".github/build-judge.sh",
+  "templates/**",
+  "TRUST.md",
+  "CONTRIBUTING.md",
+  "CONTRIBUTING.ko.md",
+  "crates/**",
+  "i18n/**",
+  "Cargo.lock",
+  "Cargo.toml",
+]
+
+[[criterion]]
+id = "AC-070"
+kind = "ensures"
+text = "액션은 PR 의 head 커밋을 이벤트의 base 에 견주어 판정하고 rein 의 종료 코드로 끝난다. 그 커밋을 판정할 수 없으면 rein 을 부르지 않고 2 로 끝난다"
+verify = "test"
+
+[[criterion]]
+id = "AC-071"
+kind = "ensures"
+text = "액션이 쓰는 버전은 판정할 정책의 rein.toml 에서 오고, 그 버전의 릴리스가 서명한 파일만 실행한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-072"
+kind = "ensures"
+text = "rein init --enforce github 은 워크플로, ruleset, CODEOWNERS 를 없을 때만 만들고, 있던 파일과 원격은 건드리지 않는다"
+verify = "test"
+
+[[criterion]]
+id = "AC-073"
+kind = "invariant"
+text = "최종 작업은 판정이 성공했을 때만 성공하고(건너뛰거나 취소된 것은 실패다), ruleset 은 그 작업을 우회 없이 요구한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-074"
+kind = "ensures"
+text = "문서의 명령, 설정, 링크는 실제와 맞고, 두 언어의 문서는 구조가 같다"
+verify = "test"

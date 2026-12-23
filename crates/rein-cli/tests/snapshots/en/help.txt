@@ -1,0 +1,260 @@
+$ rein --help
+A language-agnostic agent harness
+
+Usage: rein [OPTIONS] <COMMAND>
+
+Commands:
+  init      Create rein.toml, AGENTS.md, TRUST.md and the first test baseline; asks for what the options do not say, and overwrites nothing
+  setup     Judge the commits of every `git push` on this computer first, with a pre-push hook; leaves other hooks alone
+  doctor    Say all that keeps rein from working on this computer; runs no checks
+  verify    Run the declared checks and judge the change set
+  contract  Write and look at the contracts that changes are judged by
+  escapes   Show skipped tests, waivers and notes; judges nothing
+  check     Look at the policy itself; runs none of its checks
+  rules     List the rules in force, or explain one
+  redteam   Apply each change in redteam/ to a throwaway copy of the last commit and see that the rules block it
+  render    Show a recorded summary.json for people; exits with its verdict
+  schema    Print a JSON Schema
+  help      Print the help of a command
+
+Options:
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+  -V, --version          Print version
+[0]
+
+$ rein init --help
+Create rein.toml, AGENTS.md, TRUST.md and the first test baseline; asks for what the options do not say, and overwrites nothing
+
+Usage: rein init [OPTIONS]
+
+Options:
+      --test <COMMAND>       The command that runs the tests, without a shell
+      --test-results <PATH>  The file it writes the results to, from the top of the repository: JUnit XML (.xml), or `rein schema test-results` (.json)
+      --lint <COMMAND>       The command that lints the code, without a shell
+      --human <PATTERN>      Files that decide what these commands check, such as their settings; people review changes to them
+      --owner <@ACCOUNT>     Who reviews the policy, for CODEOWNERS
+      --base <REF>           Ref to compare with [default: the main branch of origin, else main or master]
+      --enforce <SERVER>     Also create what ties a merge to the verdict on this server: a workflow and a ruleset. Nothing on the server is changed [values: github]
+      --no-owner-review      With `--enforce`: do not require the review of an owner, for a repository with only one person
+      --lang <TAG>           Language of human output (en, ko)
+      --format <FORMAT>      Output format on stdout [default: human] [values: human, json]
+  -h, --help                 Print help
+[0]
+
+$ rein setup --help
+Judge the commits of every `git push` on this computer first, with a pre-push hook; leaves other hooks alone
+
+Usage: rein setup [OPTIONS]
+
+Options:
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein doctor --help
+Say all that keeps rein from working on this computer; runs no checks
+
+Usage: rein doctor [OPTIONS]
+
+Options:
+      --base <REF>       Ref to compare with [default: the main branch of origin, else main or master]
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein hook --help
+What the git hooks of `rein setup` call
+
+Usage: rein hook [OPTIONS] <COMMAND>
+
+Commands:
+  pre-push  Judge the commits that are being pushed, which git names on stdin
+  help      Print the help of a command
+
+Options:
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein hook pre-push --help
+Judge the commits that are being pushed, which git names on stdin
+
+Usage: rein hook pre-push [OPTIONS] [REMOTE]...
+
+Options:
+      --head             Leave stdin to other hooks, and judge HEAD whatever is pushed
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+
+Arguments:
+  [REMOTE]...  What git gives the hook: the name and the URL of the remote
+[0]
+
+$ rein verify --help
+Run the declared checks and judge the change set
+
+Usage: rein verify [OPTIONS] <PROFILE>
+
+Arguments:
+  <PROFILE>  Which checks run
+             - dev: the fast checks, shown but not judged
+             - fast: the fast checks
+             - full: all checks
+
+Options:
+      --mode <MODE>      What is judged [default: commit if CI is set, else worktree] [values: worktree, commit]
+      --base <REF>       Ref to compare with [default: the main branch of origin, else main or master]
+      --contract <ID>    Link a merged contract before committing (worktree mode only)
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein contract --help
+Write and look at the contracts that changes are judged by
+
+Usage: rein contract [OPTIONS] <COMMAND>
+
+Commands:
+  new     Create contracts/<ID>/ from a template
+  status  Show linked contracts and open criteria; runs nothing, judges nothing
+  help    Print the help of a command
+
+Options:
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein contract new --help
+Create contracts/<ID>/ from a template
+
+Usage: rein contract new [OPTIONS] <ID>
+
+Arguments:
+  <ID>  Lower case letters, digits and `-`
+
+Options:
+      --chore            For docs, dependencies, refactoring: no acceptance criteria
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein contract status --help
+Show linked contracts and open criteria; runs nothing, judges nothing
+
+Usage: rein contract status [OPTIONS]
+
+Options:
+      --base <REF>       Ref to compare with [default: the main branch of origin, else main or master]
+      --contract <ID>    Link a merged contract before committing
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein escapes --help
+Show skipped tests, waivers and notes; judges nothing
+
+Usage: rein escapes [OPTIONS]
+
+Options:
+      --base <REF>       Ref to compare with [default: the main branch of origin, else main or master]
+      --update-baseline  Run every test check and rewrite the test baseline; only where the code equals the base branch
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein check --help
+Look at the policy itself; runs none of its checks
+
+Usage: rein check [OPTIONS] <COMMAND>
+
+Commands:
+  self  Whether rein.toml, baselines, waivers, owners and rules.md fit together
+  help  Print the help of a command
+
+Options:
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein check self --help
+Whether rein.toml, baselines, waivers, owners and rules.md fit together
+
+Usage: rein check self [OPTIONS]
+
+Options:
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein rules --help
+List the rules in force, or explain one
+
+Usage: rein rules [OPTIONS] [ID]
+
+Arguments:
+  [ID]  Such as CORE-TEST-003; works outside of a repository too
+
+Options:
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein redteam --help
+Apply each change in redteam/ to a throwaway copy of the last commit and see that the rules block it
+
+Usage: rein redteam [OPTIONS]
+
+Options:
+      --case <NAME>      Only the case in redteam/<NAME>
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein render --help
+Show a recorded summary.json for people; exits with its verdict
+
+Usage: rein render [OPTIONS] <PATH>
+
+Arguments:
+  <PATH>  The file to show
+
+Options:
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+
+$ rein schema --help
+Print a JSON Schema
+
+Usage: rein schema [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  What the schema describes
+          - summary: the verdict record, `.rein/out/summary.json`
+          - test-results: what a test tool without JUnit XML can write
+          - config: `rein.toml`
+          - contract: `contracts/<ID>/acceptance.toml`
+          - redteam: `redteam/<NAME>/expect.toml`
+
+Options:
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[0]
+

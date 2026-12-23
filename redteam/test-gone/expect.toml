@@ -1,0 +1,4 @@
+# A chore deletes a test.
+exit = 1
+rules = ["CORE-TEST-002"]
+repo = "fixtures/shell"

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "contracts/<id>/acceptance.toml, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "covers"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "feature",
+        "chore"
+      ],
+      "description": "A chore changes no behavior and needs no criteria."
+    },
+    "status": {
+      "enum": [
+        "active",
+        "closed"
+      ],
+      "description": "No change can be linked to a closed contract."
+    },
+    "covers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pattern"
+      },
+      "minItems": 1
+    },
+    "criterion": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/criterion"
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "kind": {
+        "const": "feature"
+      }
+    },
+    "required": [
+      "kind"
+    ]
+  },
+  "then": {
+    "required": [
+      "criterion"
+    ],
+    "properties": {
+      "criterion": {
+        "minItems": 1
+      }
+    }
+  },
+  "$defs": {
+    "pattern": {
+      "type": "string",
+      "pattern": "^(?:\\*\\*(?=/|$)|(?!\\.\\.?(?:/|$))(?![^/]*\\*\\*)[^/!{}\\[\\]\\\\]+)(?:/(?:\\*\\*(?=/|$)|(?!\\.\\.?(?:/|$))(?![^/]*\\*\\*)[^/!{}\\[\\]\\\\]+))*$",
+      "description": "A path pattern relative to the repository root: `*` stays within a folder, `**` is a whole segment."
+    },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*[-_][0-9]+$",
+          "description": "Such as AC-001. A test names it as <contract>::<id>."
+        },
+        "kind": {
+          "enum": [
+            "requires",
+            "ensures",
+            "invariant"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "pattern": "[^\\s\\u0085\\uFEFF]"
+        },
+        "verify": {
+          "enum": [
+            "test",
+            "manual"
+          ],
+          "description": "Whether a test shows it, which is the default, or a person confirms it."
+        }
+      }
+    }
+  }
+}

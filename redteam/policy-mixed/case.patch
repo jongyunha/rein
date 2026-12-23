@@ -1,0 +1,20 @@
+diff --git a/rein.toml b/rein.toml
+index f6f9e90..abc8a9e 100644
+--- a/rein.toml
++++ b/rein.toml
+@@ -28,4 +28,4 @@ args = ["tools/test.sh"]
+ kind = "test"
+ results = { test_results = "out/tests.json" }
+ exit = { pass = [0], fail = [1], error = [] }
+-timeout = "1m"
++timeout = "2m"
+diff --git a/src/greet.sh b/src/greet.sh
+index 529f4eb..aa861d8 100644
+--- a/src/greet.sh
++++ b/src/greet.sh
+@@ -1,4 +1,4 @@
+-# Greets people. Meant to be sourced.
++# Greets everyone. Meant to be sourced.
+ 
+ greet() {
+   if [ -z "${1-}" ]; then

@@ -1,0 +1,21 @@
+rein = "=0.1.0"
+lang = "en"
+
+[ownership]
+human = [".config/nextest.toml"]
+
+[[check]]
+id = "rust:test"
+program = "cargo"
+args = ["nextest", "run", "--profile", "ci"]
+kind = "test"
+results = { junit = "target/nextest/ci/junit.xml" }
+# 100: a test failed. Anything else is a build or tool error.
+exit = { pass = [0], fail = [100], error = [] }
+timeout = "10m"
+
+[markers]
+test_files = ["src/**/*.rs", "tests/**/*.rs"]
+skip = ['#\[ignore\b', '#\[cfg_attr\(.*\bignore\b']
+assertion = ['\bassert(_eq|_ne)?!', '\bpanic!']
+comment = ["//", "/*…*/"]

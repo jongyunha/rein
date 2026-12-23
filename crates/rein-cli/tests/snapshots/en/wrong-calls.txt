@@ -1,0 +1,128 @@
+$ rein verfy
+There is no such command: verfy
+Did you mean verify?
+See `rein --help`
+[2]
+
+$ rein verify
+Missing: <PROFILE>
+See `rein verify --help`
+[2]
+
+$ rein verify slow
+<PROFILE> does not take this value: slow
+Possible: dev, fast, full
+See `rein verify --help`
+[2]
+
+$ rein verify fst
+<PROFILE> does not take this value: fst
+Did you mean fast?
+Possible: dev, fast, full
+See `rein verify --help`
+[2]
+
+$ rein verify fast --mod commit
+There is no such option or argument here: --mod
+Did you mean --mode?
+See `rein verify --help`
+[2]
+
+$ rein verify fast --mode
+--mode <MODE> needs a value
+Possible: worktree, commit
+See `rein verify --help`
+[2]
+
+$ rein verify fast --mode x
+--mode <MODE> does not take this value: x
+Possible: worktree, commit
+See `rein verify --help`
+[2]
+
+$ rein verify fast full
+There is no such option or argument here: full
+See `rein verify --help`
+[2]
+
+$ rein verify fast --base a --base b
+--base <REF> can only be given once
+See `rein verify --help`
+[2]
+
+$ rein contract
+Write and look at the contracts that changes are judged by
+
+Usage: rein contract [OPTIONS] <COMMAND>
+
+Commands:
+  new     Create contracts/<ID>/ from a template
+  status  Show linked contracts and open criteria; runs nothing, judges nothing
+  help    Print the help of a command
+
+Options:
+      --lang <TAG>       Language of human output (en, ko)
+      --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
+  -h, --help             Print help
+[2]
+
+$ rein contract x
+There is no such command: x
+Possible: new, status
+See `rein contract --help`
+[2]
+
+$ rein render
+Missing: <PATH>
+See `rein render --help`
+[2]
+
+$ rein schema --bogus
+There is no such option or argument here: --bogus
+See `rein schema --help`
+[2]
+
+$ rein --lnag ko verify
+There is no such option or argument here: --lnag
+Did you mean --lang?
+See `rein verify --help`
+[2]
+
+$ rein setup --format=yaml
+--format <FORMAT> does not take this value: yaml
+Possible: human, json
+See `rein setup --help`
+[2]
+
+$ rein 
+A command is missing
+Possible: init, setup, doctor, verify, contract, escapes, check, rules, redteam, render, schema
+See `rein --help`
+[2]
+
+$ rein contract new x --chore=yes
+--chore takes no value
+See `rein contract new --help`
+[2]
+
+$ rein escapes --update-baseline=x
+--update-baseline takes no value
+See `rein escapes --help`
+[2]
+
+$ rein verify --help=x
+--help takes no value
+See `rein verify --help`
+[2]
+
+$ rein help verify x
+There is no such command: x
+See `rein verify --help`
+[2]
+
+$ rein hok
+There is no such command: hok
+Possible: init, setup, doctor, verify, contract, escapes, check, rules, redteam, render, schema
+See `rein --help`
+[2]
+

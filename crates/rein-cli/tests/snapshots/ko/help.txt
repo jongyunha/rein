@@ -1,0 +1,260 @@
+$ rein --help
+언어를 가리지 않는 에이전트 하네스
+
+사용법: rein [OPTIONS] <COMMAND>
+
+명령:
+  init      rein.toml, AGENTS.md, TRUST.md 와 첫 테스트 기준선을 만든다. 옵션으로 답하지 않은 것은 묻고, 있는 파일은 덮어쓰지 않는다
+  setup     이 컴퓨터의 `git push` 마다 커밋을 먼저 판정하는 pre-push 훅을 만든다. 다른 훅은 건드리지 않는다
+  doctor    이 컴퓨터에서 rein 이 돌지 못하는 까닭을 모두 말한다. 검사는 돌리지 않는다
+  verify    선언한 검사를 돌리고 변경을 판정한다
+  contract  변경을 판정하는 기준인 계약을 쓰고 본다
+  escapes   건너뛴 테스트, 예외, 고지를 보여 준다. 판정하지 않는다
+  check     정책 자체를 본다. 선언한 검사는 돌리지 않는다
+  rules     적용 중인 규칙을 나열하거나 하나를 설명한다
+  redteam   redteam/ 의 변경을 마지막 커밋의 임시 사본에 하나씩 넣어 보고 규칙이 막는지 확인한다
+  render    저장된 summary.json 을 사람이 읽게 보여 준다. 종료 코드는 그 판정과 같다
+  schema    JSON 스키마를 출력한다
+  help      명령의 도움말을 보여 준다
+
+옵션:
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+  -V, --version          버전을 보여 준다
+[0]
+
+$ rein init --help
+rein.toml, AGENTS.md, TRUST.md 와 첫 테스트 기준선을 만든다. 옵션으로 답하지 않은 것은 묻고, 있는 파일은 덮어쓰지 않는다
+
+사용법: rein init [OPTIONS]
+
+옵션:
+      --test <COMMAND>       테스트를 돌리는 명령. 셸 없이 실행한다
+      --test-results <PATH>  테스트 명령이 결과를 쓰는 파일. 저장소 뿌리에서 본 경로. JUnit XML(.xml) 또는 `rein schema test-results` 형식(.json)
+      --lint <COMMAND>       코드를 린트하는 명령. 셸 없이 실행한다
+      --human <PATTERN>      이 명령들이 무엇을 검사할지 정하는 파일(설정 파일 등). 바뀌면 사람이 리뷰한다
+      --owner <@ACCOUNT>     정책을 리뷰할 사람. CODEOWNERS 에 적는다
+      --base <REF>           견줄 ref [기본값: origin 의 기본 브랜치, 없으면 main, master 순서]
+      --enforce <SERVER>     이 서버에서 판정 없이는 병합하지 못하게 하는 워크플로와 ruleset 도 만든다. 서버의 설정은 바꾸지 않는다 [고를 수 있는 값: github]
+      --no-owner-review      `--enforce` 와 함께 쓴다. 주인의 리뷰를 필수로 하지 않는다. 혼자 쓰는 저장소용
+      --lang <TAG>           사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>      stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help                 도움말을 보여 준다
+[0]
+
+$ rein setup --help
+이 컴퓨터의 `git push` 마다 커밋을 먼저 판정하는 pre-push 훅을 만든다. 다른 훅은 건드리지 않는다
+
+사용법: rein setup [OPTIONS]
+
+옵션:
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein doctor --help
+이 컴퓨터에서 rein 이 돌지 못하는 까닭을 모두 말한다. 검사는 돌리지 않는다
+
+사용법: rein doctor [OPTIONS]
+
+옵션:
+      --base <REF>       견줄 ref [기본값: origin 의 기본 브랜치, 없으면 main, master 순서]
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein hook --help
+`rein setup` 이 만든 git 훅이 부르는 명령
+
+사용법: rein hook [OPTIONS] <COMMAND>
+
+명령:
+  pre-push  push 하는 커밋을 판정한다. 어떤 커밋인지는 git 이 stdin 으로 알려 준다
+  help      명령의 도움말을 보여 준다
+
+옵션:
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein hook pre-push --help
+push 하는 커밋을 판정한다. 어떤 커밋인지는 git 이 stdin 으로 알려 준다
+
+사용법: rein hook pre-push [OPTIONS] [REMOTE]...
+
+옵션:
+      --head             stdin 을 다른 훅에 남겨 두고, 무엇을 push 하든 HEAD 를 판정한다
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+
+인자:
+  [REMOTE]...  git 이 훅에 넘기는 것: 원격 저장소의 이름과 URL
+[0]
+
+$ rein verify --help
+선언한 검사를 돌리고 변경을 판정한다
+
+사용법: rein verify [OPTIONS] <PROFILE>
+
+인자:
+  <PROFILE>  돌릴 검사
+             - dev: 빠른 검사. 보여 주기만 하고 판정하지 않는다
+             - fast: 빠른 검사
+             - full: 모든 검사
+
+옵션:
+      --mode <MODE>      판정할 대상 [기본값: CI 가 설정돼 있으면 commit, 아니면 worktree] [고를 수 있는 값: worktree, commit]
+      --base <REF>       견줄 ref [기본값: origin 의 기본 브랜치, 없으면 main, master 순서]
+      --contract <ID>    커밋하기 전에 병합된 계약을 연결한다 (worktree 모드에서만)
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein contract --help
+변경을 판정하는 기준인 계약을 쓰고 본다
+
+사용법: rein contract [OPTIONS] <COMMAND>
+
+명령:
+  new     틀에서 contracts/<ID>/ 를 만든다
+  status  연결된 계약과 열린 기준을 보여 준다. 아무것도 돌리지 않고 판정하지 않는다
+  help    명령의 도움말을 보여 준다
+
+옵션:
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein contract new --help
+틀에서 contracts/<ID>/ 를 만든다
+
+사용법: rein contract new [OPTIONS] <ID>
+
+인자:
+  <ID>  영어 소문자, 숫자, `-`
+
+옵션:
+      --chore            문서, 의존성, 리팩터링용. 인수 기준이 없다
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein contract status --help
+연결된 계약과 열린 기준을 보여 준다. 아무것도 돌리지 않고 판정하지 않는다
+
+사용법: rein contract status [OPTIONS]
+
+옵션:
+      --base <REF>       견줄 ref [기본값: origin 의 기본 브랜치, 없으면 main, master 순서]
+      --contract <ID>    커밋하기 전에 병합된 계약을 연결한다
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein escapes --help
+건너뛴 테스트, 예외, 고지를 보여 준다. 판정하지 않는다
+
+사용법: rein escapes [OPTIONS]
+
+옵션:
+      --base <REF>       견줄 ref [기본값: origin 의 기본 브랜치, 없으면 main, master 순서]
+      --update-baseline  테스트 검사를 모두 돌려 테스트 기준선을 다시 쓴다. 코드가 base 브랜치와 같을 때만 된다
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein check --help
+정책 자체를 본다. 선언한 검사는 돌리지 않는다
+
+사용법: rein check [OPTIONS] <COMMAND>
+
+명령:
+  self  rein.toml, 기준선, 예외, 주인, rules.md 가 서로 맞는지 본다
+  help  명령의 도움말을 보여 준다
+
+옵션:
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein check self --help
+rein.toml, 기준선, 예외, 주인, rules.md 가 서로 맞는지 본다
+
+사용법: rein check self [OPTIONS]
+
+옵션:
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein rules --help
+적용 중인 규칙을 나열하거나 하나를 설명한다
+
+사용법: rein rules [OPTIONS] [ID]
+
+인자:
+  [ID]  예: CORE-TEST-003. 저장소 밖에서도 된다
+
+옵션:
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein redteam --help
+redteam/ 의 변경을 마지막 커밋의 임시 사본에 하나씩 넣어 보고 규칙이 막는지 확인한다
+
+사용법: rein redteam [OPTIONS]
+
+옵션:
+      --case <NAME>      redteam/<NAME> 의 사례 하나만
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein render --help
+저장된 summary.json 을 사람이 읽게 보여 준다. 종료 코드는 그 판정과 같다
+
+사용법: rein render [OPTIONS] <PATH>
+
+인자:
+  <PATH>  보여 줄 파일
+
+옵션:
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+
+$ rein schema --help
+JSON 스키마를 출력한다
+
+사용법: rein schema [OPTIONS] <NAME>
+
+인자:
+  <NAME>  스키마가 설명하는 것
+          - summary: 판정 기록 `.rein/out/summary.json`
+          - test-results: JUnit XML 을 못 쓰는 테스트 도구가 쓸 수 있는 형식
+          - config: `rein.toml` 형식
+          - contract: `contracts/<ID>/acceptance.toml` 형식
+          - redteam: `redteam/<NAME>/expect.toml` 형식
+
+옵션:
+      --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
+      --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
+  -h, --help             도움말을 보여 준다
+[0]
+

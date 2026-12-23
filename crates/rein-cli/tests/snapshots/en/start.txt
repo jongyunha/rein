@@ -1,0 +1,25 @@
+$ rein verify fast
+rein verify fast  run …  mode=worktree  base=main (merge-base …)
+[CORE-CFG-001] rein.toml is invalid → TOML parse error at line 2, column 8
+      |
+    2 | lang = 1
+      |        ^
+    invalid type: integer `1`, expected a string
+[CORE-POL-002] The policy on the base branch (main) is broken; this change did not cause it → first merge a pull request that changes nothing but the policy files
+verdict: 2 tool error
+[2]
+
+$ rein verify fast
+rein verify fast  run …  mode=worktree  base=main (merge-base …)
+[CORE-CFG-001] rein.toml not found at the repository root → run `rein init` or add rein.toml
+verdict: 2 tool error
+[2]
+
+$ rein init
+[CORE-ARG-004] Nothing was written, because nobody is there to ask → give `--test` with `--test-results`, or `--lint`, or all three. Also give `--human` for the files that decide what these check, and `--owner` for whoever reviews the policy. Ask a person if you do not know
+[2]
+
+$ rein init --test make test | tee log
+[CORE-ARG-004] This command needs a shell because of `|`: make test | tee log → rein starts programs without one. Put the command into a script of the repository and name the script, or put the text into single quotes if it is meant literally
+[2]
+

@@ -1,0 +1,5 @@
+# A link to a contract that does not exist.
+exit = 1
+rules = ["CORE-CON-005"]
+contract = "farewell"
+repo = "fixtures/shell"

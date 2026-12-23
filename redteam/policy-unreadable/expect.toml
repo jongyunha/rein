@@ -1,0 +1,4 @@
+# A baseline that is no JSON.
+exit = 2
+rules = ["CORE-POL-004"]
+repo = "fixtures/shell"

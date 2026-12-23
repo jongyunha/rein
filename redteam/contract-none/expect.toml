@@ -1,0 +1,4 @@
+# Work that no contract covers.
+exit = 1
+rules = ["CORE-CON-001"]
+repo = "fixtures/shell"

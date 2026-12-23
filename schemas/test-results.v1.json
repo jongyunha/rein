@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rein test results, version 1",
+  "description": "For test tools that cannot write JUnit XML. Declare the file as `results = { test_results = \"...\" }`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "tests"
+  ],
+  "properties": {
+    "format": {
+      "const": "rein-test-results"
+    },
+    "version": {
+      "const": 1
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/test"
+      },
+      "description": "In the order they ran. If a test is listed again with the same suite, name and file, its last result counts."
+    }
+  },
+  "$defs": {
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suite",
+        "name",
+        "status"
+      ],
+      "properties": {
+        "suite": {
+          "type": "string",
+          "description": "The class, module or file that groups the test; may be empty."
+        },
+        "name": {
+          "type": "string",
+          "pattern": "[^\\s\\u0085\\uFEFF]"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "error",
+            "skipped"
+          ]
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "`<contract>::<criterion>`, if the name of the test cannot hold it."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+kind = "chore"
+status = "active"
+covers = ["docs/**", "README.md", "README.ko.md"]

@@ -1,0 +1,11 @@
+diff --git a/tools/test.sh b/tools/test.sh
+index 15c8b02..4a02ab5 100644
+--- a/tools/test.sh
++++ b/tools/test.sh
+@@ -36,5 +36,5 @@ separator=
+     done
+   done
+   printf ']}\n'
+-} > out/tests.json
++} > /dev/null
+ exit $failed

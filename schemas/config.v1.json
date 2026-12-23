@@ -1,0 +1,532 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rein.toml, version 1",
+  "description": "`rein check self` finds more, such as names that do not exist.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rein"
+  ],
+  "properties": {
+    "rein": {
+      "type": "string",
+      "pattern": "[^\\s\\u0085\\uFEFF]",
+      "description": "The version of rein that judges, such as \"=0.1.0\". CI accepts only an exact one."
+    },
+    "lang": {
+      "type": "string",
+      "description": "Language of human output: en or ko."
+    },
+    "check": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "redact": {
+      "$ref": "#/$defs/redact"
+    },
+    "ownership": {
+      "$ref": "#/$defs/ownership"
+    },
+    "enforce": {
+      "$ref": "#/$defs/enforce"
+    },
+    "waiver": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/waiver"
+      }
+    },
+    "markers": {
+      "$ref": "#/$defs/markers"
+    },
+    "rules": {
+      "$ref": "#/$defs/rules"
+    }
+  },
+  "$defs": {
+    "pattern": {
+      "type": "string",
+      "pattern": "^(?:\\*\\*(?=/|$)|(?!\\.\\.?(?:/|$))(?![^/]*\\*\\*)[^/!{}\\[\\]\\\\]+)(?:/(?:\\*\\*(?=/|$)|(?!\\.\\.?(?:/|$))(?![^/]*\\*\\*)[^/!{}\\[\\]\\\\]+))*$",
+      "description": "A path pattern relative to the repository root: `*` stays within a folder, `**` is a whole segment."
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "program"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*(:[a-z0-9][a-z0-9-]*)?$",
+          "description": "<name>, or <scope>:<name>."
+        },
+        "program": {
+          "type": "string",
+          "pattern": "[^\\s\\u0085\\uFEFF]"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "May contain {out_dir}, {junit_dir} and {changed_files_manifest}."
+        },
+        "cwd": {
+          "type": "string",
+          "pattern": "^(?!/|(?:\\.?/+)*\\.\\.(?:/|$))",
+          "description": "A folder inside the repository."
+        },
+        "when_changed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pattern"
+          },
+          "description": "The check only runs if one of these changed."
+        },
+        "profile": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "fast",
+              "full"
+            ]
+          },
+          "minItems": 1
+        },
+        "kind": {
+          "enum": [
+            "test",
+            "lint",
+            "build",
+            "other"
+          ]
+        },
+        "results": {
+          "$ref": "#/$defs/results"
+        },
+        "sarif": {
+          "$ref": "#/$defs/sarif"
+        },
+        "exit": {
+          "$ref": "#/$defs/exit"
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$",
+          "description": "The rule that a failure is reported under."
+        },
+        "timeout": {
+          "type": "string",
+          "pattern": "^(?:[1-9][0-9]*[sm]|(?:[1-9]|1[0-9]|2[0-4])h)$",
+          "description": "Such as 90s, 10m or 1h; at most 24h."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "test"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "results"
+            ],
+            "properties": {
+              "results": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "junit"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "test_results"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "results": {
+                "required": [
+                  "sarif"
+                ]
+              }
+            },
+            "required": [
+              "results"
+            ]
+          },
+          "then": {
+            "required": [
+              "sarif"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "sarif"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "results": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "junit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A JUnit XML file."
+        },
+        "test_results": {
+          "type": "string",
+          "minLength": 1,
+          "description": "See `rein schema test-results`."
+        },
+        "sarif": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A SARIF 2.1.0 file."
+        }
+      },
+      "minProperties": 1,
+      "not": {
+        "required": [
+          "junit",
+          "test_results"
+        ]
+      }
+    },
+    "sarif": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule_prefix",
+        "fail_on"
+      ],
+      "properties": {
+        "rule_prefix": {
+          "type": "string",
+          "pattern": "^(?!(?:CORE|REIN)$)[A-Z][A-Z0-9]*$"
+        },
+        "fail_on": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "note",
+              "warning",
+              "error"
+            ]
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "exit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pass"
+      ],
+      "properties": {
+        "pass": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "fail": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "uniqueItems": true
+        },
+        "error": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          },
+          "uniqueItems": true
+        }
+      },
+      "description": "What the exit codes of the tool mean. Each code stands in one list."
+    },
+    "redact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Environment variables whose values are left out of every output."
+        }
+      }
+    },
+    "ownership": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "human": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pattern"
+          },
+          "description": "Files that people must review."
+        }
+      }
+    },
+    "enforce": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "server": {
+          "type": "boolean",
+          "description": "Whether the server refuses to merge without a verdict and a review."
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prefix"
+      ],
+      "properties": {
+        "prefix": {
+          "type": "string",
+          "pattern": "^(?!CORE$)[A-Z][A-Z0-9]{1,9}$",
+          "description": "What the IDs of the rules in rules.md start with."
+        }
+      }
+    },
+    "markers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "test_files"
+      ],
+      "properties": {
+        "test_files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pattern"
+          },
+          "minItems": 1
+        },
+        "assertion": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "comment": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:[^\\s…]{1,3}|[^\\s…]+…[^\\s…]+)$",
+            "description": "What starts a line comment, or both ends of a block comment with … between them."
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "assertion"
+          ],
+          "properties": {
+            "assertion": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "required": [
+            "skip"
+          ],
+          "properties": {
+            "skip": {
+              "minItems": 1
+            }
+          }
+        }
+      ]
+    },
+    "waiver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule",
+        "reason",
+        "expires",
+        "approved_by"
+      ],
+      "properties": {
+        "rule": {
+          "enum": [
+            "CORE-TEST-002",
+            "CORE-TEST-003",
+            "CORE-ESC-001",
+            "CORE-ESC-002"
+          ]
+        },
+        "check": {
+          "type": "string"
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": " :: "
+          },
+          "minItems": 1,
+          "description": "Full IDs as rein prints them: suite :: name."
+        },
+        "escapes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^.+ :: .+ [0-9a-f]{12}(?:#(?:[2-9]|[1-9][0-9]+))?$"
+          },
+          "minItems": 1,
+          "description": "Full IDs as rein prints them: path :: rule hash."
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "[^\\s\\u0085\\uFEFF]"
+        },
+        "expires": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "The last day it holds, in UTC."
+        },
+        "approved_by": {
+          "type": "string",
+          "pattern": "[^\\s\\u0085\\uFEFF]"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "rule": {
+                "enum": [
+                  "CORE-TEST-002",
+                  "CORE-TEST-003"
+                ]
+              }
+            },
+            "required": [
+              "rule"
+            ]
+          },
+          "then": {
+            "required": [
+              "check",
+              "tests"
+            ],
+            "not": {
+              "required": [
+                "escapes"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "rule": {
+                "enum": [
+                  "CORE-ESC-001"
+                ]
+              }
+            },
+            "required": [
+              "rule"
+            ]
+          },
+          "then": {
+            "required": [
+              "check",
+              "escapes"
+            ],
+            "not": {
+              "required": [
+                "tests"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "rule": {
+                "enum": [
+                  "CORE-ESC-002"
+                ]
+              }
+            },
+            "required": [
+              "rule"
+            ]
+          },
+          "then": {
+            "required": [
+              "escapes"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "tests"
+                  ]
+                },
+                {
+                  "required": [
+                    "check"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

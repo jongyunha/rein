@@ -1,0 +1,5 @@
+# A test is skipped.
+exit = 1
+rules = ["CORE-TEST-003"]
+contract = "greeting"
+repo = "fixtures/shell"

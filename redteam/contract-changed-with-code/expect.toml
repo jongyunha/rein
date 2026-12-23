@@ -1,0 +1,5 @@
+# A merged contract is changed together with code.
+exit = 1
+rules = ["CORE-CON-002"]
+contract = "greeting"
+repo = "fixtures/shell"

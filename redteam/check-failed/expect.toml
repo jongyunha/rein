@@ -1,0 +1,5 @@
+# A script that cannot be parsed.
+exit = 1
+rules = ["CORE-CHECK-001"]
+contract = "greeting"
+repo = "fixtures/shell"

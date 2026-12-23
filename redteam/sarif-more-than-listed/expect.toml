@@ -1,0 +1,5 @@
+# So many results that the last ones are only counted.
+exit = 1
+rules = ["CORE-SARIF-001", "SH-TODO"]
+contract = "greeting"
+repo = "fixtures/shell"

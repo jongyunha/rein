@@ -1,0 +1,4 @@
+# Markers for test files that are nowhere.
+exit = 3
+rules = ["CORE-RUN-007"]
+repo = "fixtures/shell"

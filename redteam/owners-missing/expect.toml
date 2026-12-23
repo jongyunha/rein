@@ -1,0 +1,4 @@
+# Nobody owns the files that people must review.
+exit = 1
+rules = ["CORE-OWN-001"]
+repo = "fixtures/shell"

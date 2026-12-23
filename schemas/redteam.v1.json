@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rein red team case, version 1",
+  "description": "redteam/<name>/expect.toml: how the change in case.patch next to it must be blocked.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "exit",
+    "rules"
+  ],
+  "properties": {
+    "exit": {
+      "enum": [
+        1,
+        2,
+        3
+      ],
+      "description": "What `rein verify` must exit with."
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?!CORE-NOTE-)\\S+$"
+      },
+      "minItems": 1,
+      "description": "All of them must block the change."
+    },
+    "profile": {
+      "enum": [
+        "fast",
+        "full"
+      ],
+      "default": "full"
+    },
+    "contract": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "The merged contract that the change is linked to."
+    },
+    "repo": {
+      "type": "string",
+      "pattern": "^(?!\\.{1,2}(?:/|$))[^/]+(?:/(?!\\.{1,2}(?:/|$))[^/]+)*$",
+      "description": "A folder of this repository that is judged as if it were one, such as fixtures/small."
+    }
+  }
+}

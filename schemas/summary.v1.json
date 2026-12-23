@@ -1,0 +1,468 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rein summary.json, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "started_at",
+    "finished_at",
+    "mode",
+    "profile",
+    "rein_version",
+    "catalog_version",
+    "policy_source",
+    "policy_hash",
+    "base_ref",
+    "base_sha",
+    "merge_base_sha",
+    "head_sha",
+    "content_hash",
+    "patch_id",
+    "checks",
+    "contracts",
+    "criteria",
+    "findings",
+    "escapes",
+    "exit_code"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "run_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "started_at": {
+      "type": "string"
+    },
+    "finished_at": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "worktree",
+        "commit"
+      ]
+    },
+    "profile": {
+      "enum": [
+        "dev",
+        "fast",
+        "full"
+      ]
+    },
+    "rein_version": {
+      "type": "string"
+    },
+    "catalog_version": {
+      "type": "string"
+    },
+    "policy_source": {
+      "enum": [
+        "base",
+        "bootstrap",
+        "change",
+        null
+      ]
+    },
+    "policy_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "base_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "base_sha": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "merge_base_sha": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "head_sha": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "content_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "patch_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Reference only, never evidence."
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "contracts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contract"
+      },
+      "description": "The contracts this change is linked to."
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/criterion"
+      },
+      "description": "Every criterion of those contracts."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "escapes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/escape"
+      },
+      "description": "What the checks were told not to look at."
+    },
+    "exit_code": {
+      "$ref": "#/$defs/outcome"
+    }
+  },
+  "$defs": {
+    "outcome": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "0 pass, 1 violation, 2 bad call or tool error, 3 undecidable."
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_column": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule_id",
+        "severity",
+        "effect",
+        "message_key",
+        "params"
+      ],
+      "properties": {
+        "rule_id": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "notice"
+          ]
+        },
+        "effect": {
+          "$ref": "#/$defs/outcome"
+        },
+        "message_key": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "raw_message": {
+          "type": "string"
+        },
+        "check_id": {
+          "type": "string"
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "program",
+        "args",
+        "cwd",
+        "exit_code",
+        "duration_ms",
+        "status",
+        "skip_reason",
+        "result_files",
+        "stdout_log",
+        "stderr_log",
+        "test_count",
+        "outcome"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "program": {
+          "type": "string"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "error",
+            "skipped",
+            "timeout"
+          ]
+        },
+        "skip_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "result_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stdout_log": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stderr_log": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "test_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        }
+      }
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "status",
+        "link"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "feature",
+            "chore"
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "closed"
+          ]
+        },
+        "link": {
+          "enum": [
+            "new",
+            "trailer",
+            "flag"
+          ],
+          "description": "new: added by this change set."
+        }
+      }
+    },
+    "escape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "check_id",
+        "id",
+        "state"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "skipped-test",
+            "suppression",
+            "skip-marker"
+          ]
+        },
+        "check_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Null for skip markers, which belong to no check."
+        },
+        "id": {
+          "type": "string",
+          "description": "<suite> :: <name> for a test, <path> :: <rule> <hash> for anything else."
+        },
+        "state": {
+          "enum": [
+            "accepted",
+            "waived",
+            "new"
+          ],
+          "description": "accepted: in the baseline. waived: under a waiver. new: neither."
+        }
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "criterion",
+        "kind",
+        "verify",
+        "status",
+        "tests"
+      ],
+      "properties": {
+        "contract": {
+          "type": "string"
+        },
+        "criterion": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "requires",
+            "ensures",
+            "invariant"
+          ]
+        },
+        "verify": {
+          "enum": [
+            "test",
+            "manual"
+          ]
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "open",
+            "manual"
+          ],
+          "description": "open: no paired test ran and passed."
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "check_id",
+              "suite",
+              "name",
+              "status"
+            ],
+            "properties": {
+              "check_id": {
+                "type": "string"
+              },
+              "suite": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "passed",
+                  "failed",
+                  "error",
+                  "skipped"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

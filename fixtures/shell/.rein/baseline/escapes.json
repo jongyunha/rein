@@ -1,0 +1,7 @@
+{
+  "format": "rein-escape-baseline",
+  "version": 1,
+  "checks": {
+    "shell:lint": []
+  }
+}

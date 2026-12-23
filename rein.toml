@@ -1,0 +1,43 @@
+rein = "=0.1.0"
+lang = "en"
+
+[ownership]
+# On top of the default list: these decide how the checks below run.
+human = [".cargo/config.toml", ".config/nextest.toml", "rust-toolchain.toml"]
+
+[enforce]
+# The ruleset requires the verdict, but no review of an owner: one person works
+# here, and nobody can approve their own pull request.
+server = false
+
+[[check]]
+id = "rein:fmt"
+program = "cargo"
+args = ["fmt", "--all", "--check"]
+kind = "lint"
+timeout = "5m"
+
+[[check]]
+id = "rein:clippy"
+program = "cargo"
+args = ["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]
+kind = "lint"
+timeout = "20m"
+
+[[check]]
+id = "rein:test"
+program = "cargo"
+args = ["nextest", "run", "--workspace", "--profile", "ci"]
+kind = "test"
+# nextest always writes here; rein deletes the old file before the run.
+results = { junit = "target/nextest/ci/junit.xml" }
+# 100 = a test failed. Anything else (101 = build failure) is a tool error.
+exit = { pass = [0], fail = [100], error = [] }
+timeout = "30m"
+
+[markers]
+test_files = ["crates/**/*.rs"]
+# nextest leaves ignored tests out of its results, so only the source tells.
+skip = ['#\[ignore\b', '#\[cfg_attr\(.*\bignore\b']
+assertion = ['\bassert(_eq|_ne|_matches)?!', '\bpanic!', '\.unwrap_err\(']
+comment = ["//"]

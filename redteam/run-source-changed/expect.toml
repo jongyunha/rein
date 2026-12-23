@@ -1,0 +1,5 @@
+# A test that edits a tracked file.
+exit = 3
+rules = ["CORE-RUN-005"]
+contract = "greeting"
+repo = "fixtures/shell"

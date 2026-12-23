@@ -1,0 +1,12 @@
+diff --git a/rein.toml b/rein.toml
+index f6f9e90..145be25 100644
+--- a/rein.toml
++++ b/rein.toml
+@@ -29,3 +29,7 @@ kind = "test"
+ results = { test_results = "out/tests.json" }
+ exit = { pass = [0], fail = [1], error = [] }
+ timeout = "1m"
++
++[markers]
++test_files = ["spec/**"]
++skip = ["return 77"]

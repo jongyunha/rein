@@ -1,0 +1,18 @@
+diff --git a/.rein/baseline/tests.json b/.rein/baseline/tests.json
+index b2aa71a..a92756b 100644
+--- a/.rein/baseline/tests.json
++++ b/.rein/baseline/tests.json
+@@ -3,10 +3,11 @@
+   "version": 1,
+   "checks": {
+     "shell:test": {
+-      "skipped": [],
++      "skipped": [
++        "tests/greet.sh :: test_keeps_spaces_in_a_name"
++      ],
+       "tests": [
+         "tests/greet.sh :: test_greets_by_name",
+-        "tests/greet.sh :: test_keeps_spaces_in_a_name",
+         "tests/greet.sh :: test_needs_a_name"
+       ]
+     }

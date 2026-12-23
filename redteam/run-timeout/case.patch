@@ -1,0 +1,12 @@
+diff --git a/tools/syntax.sh b/tools/syntax.sh
+index 2818770..9a4925f 100644
+--- a/tools/syntax.sh
++++ b/tools/syntax.sh
+@@ -1,6 +1,7 @@
+ # Fails if a script cannot be parsed.
+ files=$(sh tools/scripts.sh src tests) || exit 2
+ status=0
++sleep 60
+ IFS='
+ '
+ for file in $files; do

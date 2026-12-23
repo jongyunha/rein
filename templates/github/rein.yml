@@ -1,0 +1,50 @@
+# Judges every pull request with rein. `rein init --enforce github` made this
+# file, and from here on it is yours: rein never changes it.
+name: rein
+
+on:
+  pull_request:
+    # `edited`, because a pull request can move to another base branch.
+    types: [opened, synchronize, reopened, edited]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rein-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The commit that somebody wrote, not the merge that GitHub makes up.
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Install here what the checks in rein.toml need, such as a compiler. Run
+      # nothing here that the pull request can change, such as its build scripts:
+      # that could replace the rein that judges it. The checks are the place for it.
+
+      # Which version of rein judges is in rein.toml, and not decided here.
+      - uses: jongyunha/rein@v{version}
+
+  # The one check that the ruleset requires. GitHub takes a job that was skipped
+  # for one that has passed, so this one always runs and looks at the result.
+  # It has this name only for the default branch: GitHub keeps the result with the
+  # commit, and the same commit may be in a pull request to another branch.
+  verdict:
+    name: ${{ (github.event_name == 'merge_group' || github.base_ref == github.event.repository.default_branch) && 'verdict' || 'verdict (not for the default branch)' }}
+    if: always()
+    needs: [judge]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.judge.result }}

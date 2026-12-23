@@ -1,0 +1,44 @@
+name: rein
+description: Judge the head commit of a pull request by the exit code of `rein verify`
+
+inputs:
+  profile:
+    description: Which checks run, "full" or "fast"
+    default: full
+  lang:
+    description: The language of what is shown, "en" or "ko"; the one of rein.toml without it
+    default: ""
+
+  base-url:
+    description: A mirror to get rein from instead of its releases on GitHub. Nobody has signed what is there
+    default: ""
+
+outputs:
+  exit-code:
+    description: 0 pass, 1 blocked, 2 could not run, 3 could not decide
+    value: ${{ steps.judge.outputs.exit-code }}
+  base:
+    description: The commit of the base branch that the head was compared with
+    value: ${{ steps.judge.outputs.base }}
+  head:
+    description: The commit that was judged
+    value: ${{ steps.judge.outputs.head }}
+
+runs:
+  using: composite
+  steps:
+    - id: judge
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/action/judge.sh"
+      env:
+        EVENT: ${{ github.event_name }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        PROFILE: ${{ inputs.profile }}
+        REIN_LANG: ${{ inputs.lang }}
+        REIN_BIN_DIR: ${{ runner.temp }}/rein-bin
+        # Also when it is empty, so that no step before can choose the rein that
+        # judges.
+        REIN_BASE_URL: ${{ inputs.base-url }}
+        # Only to look up the signature of rein.
+        GH_TOKEN: ${{ github.token }}

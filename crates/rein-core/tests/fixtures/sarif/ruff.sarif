@@ -1,0 +1,91 @@
+{
+ "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+ "runs": [
+  {
+   "results": [
+    {
+     "level": "error",
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "file:///repo/src/my%20app/a.py"
+        },
+        "region": {
+         "endColumn": 10,
+         "endLine": 1,
+         "startColumn": 8,
+         "startLine": 1
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "`os` imported but unused"
+     },
+     "ruleId": "F401"
+    },
+    {
+     "level": "error",
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "file:///repo/src/my%20app/a.py"
+        },
+        "region": {
+         "endColumn": 17,
+         "endLine": 6,
+         "startColumn": 13,
+         "startLine": 6
+        }
+       }
+      }
+     ],
+     "message": {
+      "text": "Comparison to `None` should be `cond is None`"
+     },
+     "ruleId": "E711"
+    }
+   ],
+   "tool": {
+    "driver": {
+     "informationUri": "https://github.com/astral-sh/ruff",
+     "name": "ruff",
+     "rules": [
+      {
+       "defaultConfiguration": {
+        "enabled": false,
+        "level": "error"
+       },
+       "helpUri": "https://docs.astral.sh/ruff/rules/none-comparison",
+       "id": "E711",
+       "properties": {
+        "id": "E711",
+        "kind": "pycodestyle",
+        "name": "none-comparison",
+        "problem.severity": "error"
+       }
+      },
+      {
+       "defaultConfiguration": {
+        "enabled": true,
+        "level": "error"
+       },
+       "helpUri": "https://docs.astral.sh/ruff/rules/unused-import",
+       "id": "F401",
+       "properties": {
+        "id": "F401",
+        "kind": "Pyflakes",
+        "name": "unused-import",
+        "problem.severity": "error"
+       }
+      }
+     ],
+     "version": "0.17.8"
+    }
+   }
+  }
+ ],
+ "version": "2.1.0"
+}

@@ -1,0 +1,44 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "i18n/**",
+  "schemas/**",
+  "templates/**",
+  "redteam/**",
+  "AGENTS.md",
+  "CLAUDE.md",
+  "TRUST.md",
+  "Cargo.lock",
+  "Cargo.toml",
+]
+
+[[criterion]]
+id = "AC-054"
+kind = "invariant"
+text = "`AGENTS.md` 와 `TRUST.md` 의 틀은 두 언어에서 짜임과 코드 조각이 같고, 있는 명령만 말한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-055"
+kind = "ensures"
+text = "`rein init` 이 만든 것을 커밋한 저장소는 그대로 판정되고, 그 뒤에 테스트를 지우면 막힌다"
+verify = "test"
+
+[[criterion]]
+id = "AC-056"
+kind = "ensures"
+text = "필요한 답을 얻지 못하면 `rein init` 은 아무것도 쓰지 않고 2 로 끝나며 옵션 이름을 말한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-057"
+kind = "invariant"
+text = "`rein init` 은 이미 있는 파일을 덮어쓰지 않고, 다시 부르면 없는 것만 만든다"
+verify = "test"
+
+[[criterion]]
+id = "AC-058"
+kind = "ensures"
+text = "기준선을 만들지 못하면 `rein init` 은 2 로 끝나고, 까닭과 다시 부를 명령을 말한다"
+verify = "test"

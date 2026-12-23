@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="3" failures="0" errors="0" time="1.2">
+  <testsuite name="login form" errors="0" failures="0" skipped="1" timestamp="2026-12-22T00:00:00" time="0.9" tests="3">
+    <testcase classname="login form shows an error" name="login form shows an error" time="0.01">
+    </testcase>
+    <testcase classname="login form 잠금 안내" name="login form 잠금 안내" time="0.01"/>
+    <testcase classname="login form resets" name="login form resets" time="0"><skipped/></testcase>
+  </testsuite>
+</testsuites>

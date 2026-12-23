@@ -1,0 +1,15 @@
+kind = "feature"
+status = "active"
+covers = ["greeting/**", "tests/**"]
+
+[[criterion]]
+id = "AC-001"
+kind = "ensures"
+text = "A greeting names the person"
+verify = "test"
+
+[[criterion]]
+id = "AC-002"
+kind = "requires"
+text = "Without a name there is an error and no greeting"
+verify = "test"

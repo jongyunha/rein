@@ -1,0 +1,191 @@
+name: ci
+
+on:
+  pull_request:
+    # `edited`, because a pull request can move to another base branch.
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+  # release.yml asks for all of this once more.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Installs the version and components pinned in rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-nextest@0.9.154
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo nextest run --locked --workspace --profile ci
+
+  # Small repositories of other kinds, judged as their owners would.
+  fixtures:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        fixture: [shell, nextest, pytest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        if: matrix.fixture == 'nextest'
+        with:
+          tool: cargo-nextest@0.9.154
+      - if: matrix.fixture == 'pytest'
+        shell: bash
+        run: |
+          pipx install pytest==9.2.0
+          pipx environment --value PIPX_BIN_DIR >> "$GITHUB_PATH"
+      - run: cargo build --locked --bin rein
+      - shell: bash
+        run: fixtures/run.sh "$FIXTURE"
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+          REIN: target/debug/rein
+
+  # The action as it is here, with a rein that was built here.
+  action:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-nextest@0.9.154
+      - run: .github/build-judge.sh "$RUNNER_TEMP/judge" "$BASE"
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+      - id: offer
+        name: Offer it as a release does
+        shell: bash
+        run: |
+          target=$(rustc -vV | sed -n 's/^host: //p')
+          target=${target/%-gnu/-musl}
+          # Outside the checkout, which has to stay as it was committed.
+          cd "$RUNNER_TEMP"
+          version=$(judge/rein --version)
+          site=$PWD/site
+          folder=$site/download/v${version#rein }
+          mkdir -p "$folder"
+          cd judge
+          if [ "$RUNNER_OS" = Windows ]; then
+            site=/$(cygpath -m "$site")
+            cd "$folder"
+            cp "$RUNNER_TEMP/judge/rein.exe" .
+            "$SYSTEMROOT/System32/tar.exe" -a -cf "rein-$target.zip" rein.exe
+            rm rein.exe
+          else
+            tar -czf "$folder/rein-$target.tar.gz" rein
+            cd "$folder"
+          fi
+          if command -v sha256sum; then
+            sha256sum rein-* > SHA256SUMS
+          else
+            shasum -a 256 rein-* > SHA256SUMS
+          fi
+          cat SHA256SUMS
+          echo "url=file://$site" >> "$GITHUB_OUTPUT"
+      - id: rein
+        uses: ./
+        continue-on-error: true
+        with:
+          profile: fast
+          base-url: ${{ steps.offer.outputs.url }}
+      - name: It judges a pull request, and nothing else
+        shell: bash
+        run: test "$OUTCOME $CODE" = "$WANTED"
+        env:
+          OUTCOME: ${{ steps.rein.outcome }}
+          CODE: ${{ steps.rein.outputs.exit-code }}
+          WANTED: ${{ github.event_name == 'pull_request' && 'success 0' || 'failure 2' }}
+
+  dogfood:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The commit that somebody wrote, not the merge that GitHub makes up.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-nextest@0.9.154
+      - run: .github/build-judge.sh "$RUNNER_TEMP/judge" "$BASE"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+      - name: Translations that fall behind are warnings until a release
+        run: cargo xtask docs
+      - name: rein verify full
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD' }}
+        # Outside the checkout: commit mode rejects an untracked summary.json.
+        run: '"$RUNNER_TEMP/judge/rein" verify full --mode commit --base "$BASE" --format json > "$RUNNER_TEMP/summary.json"'
+      - name: rein redteam
+        run: '"$RUNNER_TEMP/judge/rein" redteam'
+      - name: Show the verdict
+        if: always()
+        run: '"$RUNNER_TEMP/judge/rein" render "$RUNNER_TEMP/summary.json" || true'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rein-verdict
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/summary.json
+            .rein/out/
+
+  # The one check that the ruleset requires. GitHub takes a job that was skipped
+  # for one that has passed, so this one always runs and looks at the results.
+  # It has this name only for the default branch: GitHub keeps the result with the
+  # commit, and the same commit may be in a pull request to another branch.
+  verdict:
+    name: ${{ (github.event_name == 'merge_group' || github.base_ref == github.event.repository.default_branch) && 'verdict' || 'verdict (not for the default branch)' }}
+    if: always()
+    needs: [test, fixtures, action, dogfood]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULTS" = "success success success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

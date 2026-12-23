@@ -1,0 +1,31 @@
+rein = "=0.1.0"
+lang = "en"
+
+[ownership]
+# All of them can change what pytest runs and reports.
+human = [
+  "pyproject.toml",
+  "pytest.toml",
+  ".pytest.toml",
+  "pytest.ini",
+  ".pytest.ini",
+  "tox.ini",
+  "setup.cfg",
+  "**/conftest.py",
+]
+
+[[check]]
+id = "python:test"
+program = "pytest"
+args = ["--junitxml=out/junit.xml"]
+kind = "test"
+results = { junit = "out/junit.xml" }
+# 1: a test failed. 5: no test was found. Anything else judges nothing.
+exit = { pass = [0, 5], fail = [1], error = [] }
+timeout = "5m"
+
+[markers]
+test_files = ["tests/**/*.py"]
+skip = ['\bpytest\.mark\.(skip|skipif|xfail)\b', '\bpytest\.skip\(']
+assertion = ['^\s*assert\b', '\bpytest\.raises\(']
+comment = ["#"]

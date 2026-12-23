@@ -1,0 +1,31 @@
+rein = "=0.1.0"
+lang = "en"
+
+[ownership]
+# These scripts decide what a check says.
+human = ["tools/**"]
+
+[[check]]
+id = "shell:syntax"
+program = "sh"
+args = ["tools/syntax.sh"]
+kind = "lint"
+timeout = "10s"
+
+[[check]]
+id = "shell:lint"
+program = "sh"
+args = ["tools/lint.sh"]
+kind = "lint"
+results = { sarif = "out/lint.sarif" }
+sarif = { rule_prefix = "SH", fail_on = ["warning", "error"] }
+timeout = "10s"
+
+[[check]]
+id = "shell:test"
+program = "sh"
+args = ["tools/test.sh"]
+kind = "test"
+results = { test_results = "out/tests.json" }
+exit = { pass = [0], fail = [1], error = [] }
+timeout = "1m"

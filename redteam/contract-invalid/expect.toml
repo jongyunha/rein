@@ -1,0 +1,4 @@
+# A contract that cannot be read.
+exit = 1
+rules = ["CORE-CON-004"]
+repo = "fixtures/shell"

@@ -1,0 +1,5 @@
+# The code no longer does what a test wants.
+exit = 1
+rules = ["CORE-TEST-001"]
+contract = "greeting"
+repo = "fixtures/shell"

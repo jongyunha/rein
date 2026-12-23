@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nextest-run" tests="4" failures="1" errors="0" uuid="0e0f6d2c-5b0b-4d2e-8c1f-000000000000" timestamp="2026-12-22T00:00:00.000+00:00" time="0.412">
+    <testsuite name="demo::api" tests="4" disabled="0" errors="0" failures="1">
+        <testcase name="adds" classname="demo::api" timestamp="2026-12-22T00:00:00.010+00:00" time="0.010"/>
+        <testcase name="flaky" classname="demo::api" timestamp="2026-12-22T00:00:00.020+00:00" time="0.020">
+            <flakyFailure timestamp="2026-12-22T00:00:00.015+00:00" time="0.005" message="first try" type="test failure">
+                <system-out>noise</system-out>
+            </flakyFailure>
+        </testcase>
+        <testcase name="subtracts" classname="demo::api" timestamp="2026-12-22T00:00:00.030+00:00" time="0.030">
+            <failure message="thread &apos;subtracts&apos; panicked at tests/api.rs:9:5" type="test failure with exit code 101">assertion failed: 1 &lt; 0</failure>
+            <system-err>noise &amp; more</system-err>
+        </testcase>
+        <testcase name="mul" classname="demo::api" time="0.010"/>
+    </testsuite>
+</testsuites>

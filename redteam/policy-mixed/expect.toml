@@ -1,0 +1,5 @@
+# The policy is changed together with code.
+exit = 1
+rules = ["CORE-POL-001"]
+contract = "greeting"
+repo = "fixtures/shell"
