@@ -234,3 +234,6 @@ approved_by = "@you"
 ```sh
 rein escapes --update-baseline
 ```
+
+`rein.toml`을 처음 추가할 때는 PR을 따로 올리지 않아도 됩니다. 그 브랜치에서 위 명령을 실행하고,
+`.rein/baseline/`을 `rein.toml`과 함께 커밋하세요.

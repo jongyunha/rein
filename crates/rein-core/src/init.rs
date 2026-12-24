@@ -11,7 +11,7 @@ use toml::Value;
 use crate::codeowners::CodeOwners;
 use crate::config::Config;
 use crate::git::{Git, RepoPath};
-use crate::outcome::Finding;
+use crate::outcome::{Detail, Finding, foreign, why};
 use crate::rules;
 use crate::text::is_blank;
 
@@ -167,10 +167,10 @@ pub struct Written {
 
 const GITIGNORE: &str = ".gitignore";
 
-fn unwritable(path: &str, error: &dyn std::fmt::Display) -> Finding {
+fn unwritable(path: &str, detail: Detail) -> Finding {
     Finding::new(&rules::ARG_START, "start-unwritable")
         .param("path", path)
-        .param("detail", error.to_string())
+        .because(detail)
 }
 
 fn create(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
@@ -226,10 +226,10 @@ fn ignored_as_well(git: &Git, paths: &[String]) -> Result<String, Finding> {
     let before = match file.symlink_metadata() {
         Err(e) if e.kind() == ErrorKind::NotFound => vec![],
         Ok(there) if there.is_file() => {
-            std::fs::read(&file).map_err(|e| unwritable(GITIGNORE, &e))?
+            std::fs::read(&file).map_err(|e| unwritable(GITIGNORE, foreign(e)))?
         }
-        Ok(_) => return Err(unwritable(GITIGNORE, &"not a regular file")),
-        Err(e) => return Err(unwritable(GITIGNORE, &e)),
+        Ok(_) => return Err(unwritable(GITIGNORE, why("why-not-a-file"))),
+        Err(e) => return Err(unwritable(GITIGNORE, foreign(e))),
     };
     let mut lines = vec![];
     let text = String::from_utf8_lossy(&before);
@@ -243,7 +243,7 @@ fn ignored_as_well(git: &Git, paths: &[String]) -> Result<String, Finding> {
     if !lines.is_empty() && file.exists() {
         // Before anything is written: whether it may grow.
         let opened = OpenOptions::new().append(true).open(&file);
-        opened.map_err(|e| unwritable(GITIGNORE, &e))?;
+        opened.map_err(|e| unwritable(GITIGNORE, foreign(e)))?;
     }
     let end = if before.windows(2).any(|pair| pair == b"\r\n") {
         "\r\n"
@@ -263,9 +263,14 @@ pub fn reject_blocked(git: &Git, path: &str) -> Result<(), Finding> {
         let folder = &path[..at];
         match git.root().join(folder).symlink_metadata() {
             Ok(there) if there.is_dir() => {}
-            Ok(_) => return Err(unwritable(path, &format!("{folder} is not a folder"))),
+            Ok(_) => {
+                return Err(unwritable(
+                    path,
+                    why("why-not-a-folder").with("path", folder),
+                ));
+            }
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
-            Err(e) => return Err(unwritable(path, &e)),
+            Err(e) => return Err(unwritable(path, foreign(e))),
         }
     }
     Ok(())
@@ -294,7 +299,7 @@ pub fn write_files(
         let file = git.root().join(path);
         let folder = file.parent().expect("a file below the root");
         let made = std::fs::create_dir_all(folder).and_then(|()| create(&file, text.as_bytes()));
-        made.map_err(|e| unwritable(path, &e))?;
+        made.map_err(|e| unwritable(path, foreign(e)))?;
         written.created.push(path.to_string());
     }
     if added.is_empty() {
@@ -302,12 +307,12 @@ pub fn write_files(
     }
     let path = git.root().join(GITIGNORE);
     if path.symlink_metadata().is_err() {
-        create(&path, added.as_bytes()).map_err(|e| unwritable(GITIGNORE, &e))?;
+        create(&path, added.as_bytes()).map_err(|e| unwritable(GITIGNORE, foreign(e)))?;
         written.created.push(GITIGNORE.to_string());
     } else {
         let file = OpenOptions::new().append(true).open(&path);
         let done = file.and_then(|mut file| file.write_all(added.as_bytes()));
-        done.map_err(|e| unwritable(GITIGNORE, &e))?;
+        done.map_err(|e| unwritable(GITIGNORE, foreign(e)))?;
         written.changed.push(GITIGNORE.to_string());
     }
     Ok(written)

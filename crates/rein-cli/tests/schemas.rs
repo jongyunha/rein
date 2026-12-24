@@ -74,11 +74,22 @@ verify = "test"
 
 fn config(text: &str) -> Result<(), String> {
     let parsed = Config::from_toml_str(text).map(|_| ());
-    parsed.map_err(|f| f.params.get("detail").cloned().unwrap_or(f.message_key))
+    parsed.map_err(|f| {
+        if f.detail.is_some() {
+            f.why()
+        } else {
+            f.message_key
+        }
+    })
+}
+
+fn expect(text: &str) -> Result<(), String> {
+    check_expect(text).map_err(|e| e.to_string())
 }
 
 fn contract(text: &str) -> Result<(), String> {
-    Contract::parse("work", text.as_bytes(), b"words").map(|_| ())
+    let parsed = Contract::parse("work", text.as_bytes(), b"words");
+    parsed.map(|_| ()).map_err(|e| e.to_string())
 }
 
 const REDTEAM: &str = r#"
@@ -433,11 +444,11 @@ mod proving_ground {
         let shape: Value = serde_json::from_str(REDTEAM_SCHEMA).unwrap();
         assert_eq!(shape["additionalProperties"], false);
         let listed = shape["properties"].as_object().unwrap().keys().cloned();
-        let known = known_fields(check_expect, REDTEAM, "");
+        let known = known_fields(expect, REDTEAM, "");
         assert_eq!(listed.collect::<BTreeSet<_>>(), known);
         let listed = shape["properties"]["profile"]["enum"].as_array().unwrap();
         let listed = listed.iter().map(|v| v.as_str().unwrap().to_string());
-        let known = known_values(check_expect, REDTEAM, "\"full\"", "\"zzz\"");
+        let known = known_values(expect, REDTEAM, "\"full\"", "\"zzz\"");
         assert_eq!(listed.collect::<BTreeSet<_>>(), known);
         let out = TestRepo::new().rein(&["schema", "redteam"]);
         assert_eq!(out.stdout, REDTEAM_SCHEMA.as_bytes());

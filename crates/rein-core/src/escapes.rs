@@ -13,7 +13,7 @@ use crate::config::{CheckDecl, CheckKind, Waiver, check_version};
 use crate::escape_baseline::{ESCAPE_BASELINE_FILE, EscapeBaseline, escape_ids, lowered};
 use crate::escape_ratchet::{Lines, suppressed};
 use crate::markers::{read_sources, skip_markers};
-use crate::outcome::{Finding, Outcome, listed};
+use crate::outcome::{Finding, Outcome, foreign, listed};
 use crate::policy::{Policy, PolicyRequest, PolicySource, is_policy_file, load_policy};
 use crate::ratchet::{Escape, EscapeKind, EscapeState, MARKERS, is_measured, today};
 use crate::redact::Redactor;
@@ -165,20 +165,27 @@ pub struct SourceUpdate {
     pub refused: Vec<String>,
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct Update {
+    pub sources: Vec<SourceUpdate>,
+    /// The base has no rein.toml yet, so the baselines come with it.
+    pub adopts: bool,
+}
+
 /// Runs every check that can skip or suppress something, counts the markers
 /// and rewrites both baselines. Leaves the files alone unless all checks
 /// pass.
-pub fn update_baseline(req: &VerifyRequest) -> Result<Vec<SourceUpdate>, Vec<Finding>> {
+pub fn update_baseline(req: &VerifyRequest) -> Result<Update, Vec<Finding>> {
     redacted(req, false)
 }
 
 /// The same for a repository that starts with rein: every check has to pass,
 /// or the first change would be blocked. Nothing to measure is no error.
 pub fn first_baseline(req: &VerifyRequest) -> Result<Vec<SourceUpdate>, Vec<Finding>> {
-    redacted(req, true)
+    redacted(req, true).map(|update| update.sources)
 }
 
-fn redacted(req: &VerifyRequest, is_first: bool) -> Result<Vec<SourceUpdate>, Vec<Finding>> {
+fn redacted(req: &VerifyRequest, is_first: bool) -> Result<Update, Vec<Finding>> {
     let mut redactor = Redactor::new(vec![]);
     let result = update(req, is_first, &mut redactor);
     result.map_err(|mut findings| {
@@ -193,7 +200,7 @@ fn update(
     req: &VerifyRequest,
     is_first: bool,
     redactor: &mut Redactor,
-) -> Result<Vec<SourceUpdate>, Vec<Finding>> {
+) -> Result<Update, Vec<Finding>> {
     let one = |finding: Finding| vec![finding];
     let (git, out_root, run_dir) = prepare(req).map_err(one)?;
     let head = git.head().map_err(|e| one(e.to_finding()))?;
@@ -300,7 +307,7 @@ fn update(
     ];
     if is_needed == [false, false] && is_first {
         reject_moved(&git, &base.merge_base, &before, &head).map_err(one)?;
-        return Ok(vec![]);
+        return Ok(Update::default());
     }
     if is_needed == [false, false] {
         let finding = Finding::new(&rules::ARG_BASELINE, "arg-baseline-no-tests");
@@ -328,7 +335,7 @@ fn update(
     write(&files, git.root(), &out_root, &run_dir).map_err(|failed| {
         let finding = Finding::new(&rules::ARG_BASELINE, "arg-baseline-unwritable")
             .param("path", failed.file)
-            .param("detail", failed.error.to_string())
+            .because(foreign(&failed.error))
             .param("count", failed.replaced.len().to_string())
             .param("replaced", failed.replaced.join(", "));
         one(finding)
@@ -338,7 +345,10 @@ fn update(
             *test = redactor.redact(test);
         }
     }
-    Ok(updates)
+    Ok(Update {
+        sources: updates,
+        adopts: policy.source == PolicySource::Bootstrap,
+    })
 }
 
 /// Checks that ran, then those that are no longer declared.

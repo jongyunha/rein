@@ -206,11 +206,11 @@ rule-core-note-010-fix = 브랜치가 뒤처졌으면 base 를 합치고, 없어
 
 rule-core-note-011-title = 견줄 기준선이 없다
 rule-core-note-011-why = 기준선이 생기기 전에는 사라진 테스트와 새 탈출구가 보이지 않는다.
-rule-core-note-011-fix = base 브랜치에서 `rein escapes --update-baseline` 을 실행하고 그 파일만 병합한다.
+rule-core-note-011-fix = base 브랜치에서 `rein escapes --update-baseline` 을 실행하고 그 파일만 병합한다. rein.toml 을 처음 넣는 변경이면 그 브랜치에서 실행한다.
 
 rule-core-note-012-title = 기준선이 모르는 테스트가 있다
 rule-core-note-012-why = 나중에 사라져도 아무것도 알아채지 못한다.
-rule-core-note-012-fix = 이 변경을 병합한 뒤 base 브랜치에서 `rein escapes --update-baseline` 을 실행한다.
+rule-core-note-012-fix = 이 변경을 병합한 뒤 base 브랜치에서 `rein escapes --update-baseline` 을 실행한다. rein.toml 을 처음 넣는 변경이면 그 브랜치에서 실행한다.
 
 rule-core-note-013-title = 기준선이 받아들이는 것을 바꾸는 변경이다
 rule-core-note-013-why = 뒤의 변경을 이것과 견주므로, 여기서 빠진 것은 더는 찾지 않는다.

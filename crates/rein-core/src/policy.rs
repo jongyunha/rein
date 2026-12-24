@@ -13,7 +13,7 @@ use crate::codeowners::{CodeOwners, LOCATIONS};
 use crate::config::{self, Config};
 use crate::escape_baseline::{ESCAPE_BASELINE_FILE, EscapeBaseline};
 use crate::git::{Change, Git, GitError, RepoPath};
-use crate::outcome::{Finding, listed};
+use crate::outcome::{Detail, Finding, foreign, listed, why};
 use crate::rules;
 
 pub const CONFIG: &str = "rein.toml";
@@ -155,9 +155,9 @@ fn committed_policy(git: &Git, commit: &str) -> Result<Policy, Finding> {
     let irregular = git.irregular_files(commit, &[RULES, REIN_DIR]);
     let irregular = irregular.map_err(|e| e.to_finding())?;
     if let Some(path) = irregular.iter().find(|p| is_policy_file(p)) {
-        return Err(unreadable(&path.display(), NOT_A_FILE));
+        return Err(unreadable(&path.display(), why(NOT_A_FILE)));
     }
-    let read = |path: &str| git.read_optional(commit, path).map_err(|e| e.to_string());
+    let read = |path: &str| git.read_optional(commit, path).map_err(foreign);
     read_policy(PolicySource::Base, read)
 }
 
@@ -202,8 +202,8 @@ fn reject_irregular(git: &Git, known: &[RepoPath]) -> Result<(), Finding> {
     for path in known.iter().filter(is_other) {
         match path.to_fs_path(git.root()).symlink_metadata() {
             Ok(meta) if meta.is_file() => {}
-            Ok(_) => return Err(unreadable(&path.display(), NOT_A_FILE)),
-            Err(_) => return Err(unreadable(&path.display(), NOT_CHECKED_OUT)),
+            Ok(_) => return Err(unreadable(&path.display(), why(NOT_A_FILE))),
+            Err(_) => return Err(unreadable(&path.display(), why(NOT_CHECKED_OUT))),
         }
     }
     Ok(())
@@ -225,7 +225,7 @@ fn last_readable<T>(
     git: &Git,
     commit: &str,
     file: &str,
-    parse: impl Fn(&[u8]) -> Result<T, String>,
+    parse: impl Fn(&[u8]) -> Result<T, Detail>,
 ) -> Result<Option<T>, Finding> {
     let read = |commit: &str| match git.read_optional(commit, file) {
         Ok(None) => Ok(None),
@@ -245,13 +245,13 @@ fn last_readable<T>(
     Ok(found)
 }
 
-const NOT_A_FILE: &str = "is not a regular file";
-const NOT_CHECKED_OUT: &str = "is left out of this sparse checkout";
+const NOT_A_FILE: &str = "why-not-a-file";
+const NOT_CHECKED_OUT: &str = "why-not-checked-out";
 
-fn unreadable(path: &str, detail: &str) -> Finding {
+fn unreadable(path: &str, detail: Detail) -> Finding {
     Finding::new(&rules::POL_UNREADABLE, "pol-file-unreadable")
         .param("file", path)
-        .param("detail", detail)
+        .because(detail)
 }
 
 /// Comes first: without a server, everything else is only advice.
@@ -267,12 +267,12 @@ fn note_enforcement(policy: &Policy, findings: &mut Vec<Finding>) {
 /// `read` returns `None` for a file that does not exist.
 fn read_policy(
     source: PolicySource,
-    read: impl Fn(&str) -> Result<Option<Vec<u8>>, String>,
+    read: impl Fn(&str) -> Result<Option<Vec<u8>>, Detail>,
 ) -> Result<Policy, Finding> {
     let bytes = read(CONFIG)
         .map_err(config::invalid)?
         .ok_or_else(|| Finding::new(&rules::CFG_INVALID, "cfg-missing"))?;
-    let text = std::str::from_utf8(&bytes).map_err(|e| config::invalid(e.to_string()))?;
+    let text = std::str::from_utf8(&bytes).map_err(|e| config::invalid(foreign(e)))?;
     let config = Config::from_toml_str(text)?;
 
     let mut hasher = Sha256::new();
@@ -286,10 +286,10 @@ fn read_policy(
     let mut owners = None;
     let locations: &[&str] = if config.server { &LOCATIONS } else { &[] };
     for location in locations {
-        let invalid = |detail: String| {
+        let invalid = |detail: Detail| {
             Finding::new(&rules::OWN_INVALID, "own-codeowners-invalid")
                 .param("file", *location)
-                .param("detail", detail)
+                .because(detail)
         };
         if let Some(bytes) = read(location).map_err(invalid)? {
             let parsed = CodeOwners::parse(&bytes).map_err(invalid)?;
@@ -300,7 +300,7 @@ fn read_policy(
         }
     }
     let mut read_baseline = |file: &str| {
-        let bytes = read(file).map_err(|detail| unreadable(file, &detail))?;
+        let bytes = read(file).map_err(|detail| unreadable(file, detail))?;
         if let Some(bytes) = &bytes {
             add(file.as_bytes());
             add(bytes);
@@ -309,10 +309,10 @@ fn read_policy(
     };
     let baseline = read_baseline(BASELINE_FILE)?.map(|bytes| Baseline::parse(&bytes));
     let baseline = baseline.transpose();
-    let baseline = baseline.map_err(|detail| unreadable(BASELINE_FILE, &detail))?;
+    let baseline = baseline.map_err(|detail| unreadable(BASELINE_FILE, detail))?;
     let escapes = read_baseline(ESCAPE_BASELINE_FILE)?.map(|bytes| EscapeBaseline::parse(&bytes));
     let escapes = escapes.transpose();
-    let escapes = escapes.map_err(|detail| unreadable(ESCAPE_BASELINE_FILE, &detail))?;
+    let escapes = escapes.map_err(|detail| unreadable(ESCAPE_BASELINE_FILE, detail))?;
     Ok(Policy {
         source,
         config,
@@ -332,23 +332,23 @@ pub(crate) fn read_from_worktree(
     git: &Git,
     known: &[RepoPath],
     path: &str,
-) -> Result<Option<Vec<u8>>, String> {
+) -> Result<Option<Vec<u8>>, Detail> {
     let file = git.root().join(path);
     let is_known = known.iter().any(|k| k.as_bytes() == path.as_bytes());
     match file.symlink_metadata() {
         Err(e) if matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
             return if is_known {
-                Err(format!("{path} {NOT_CHECKED_OUT}"))
+                Err(why(NOT_CHECKED_OUT))
             } else {
                 Ok(None)
             };
         }
-        Err(e) => return Err(e.to_string()),
-        Ok(meta) if !meta.is_file() => return Err(format!("{path} {NOT_A_FILE}")),
+        Err(e) => return Err(foreign(e)),
+        Ok(meta) if !meta.is_file() => return Err(why(NOT_A_FILE)),
         Ok(_) => {}
     }
     if !is_known {
-        return Err(format!("{path} is ignored by git"));
+        return Err(why("why-ignored"));
     }
-    std::fs::read(&file).map(Some).map_err(|e| e.to_string())
+    std::fs::read(&file).map(Some).map_err(foreign)
 }

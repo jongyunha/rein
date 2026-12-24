@@ -73,7 +73,8 @@ fn filled_template_is_valid() {
     let parse = |acceptance: &str, spec: &str| {
         Contract::parse("login", acceptance.as_bytes(), spec.as_bytes())
     };
-    assert!(parse(&filled, &spec).unwrap_err().contains("spec.md"));
+    let problem = parse(&filled, &spec).unwrap_err();
+    assert_eq!(problem.message_key, "why-spec-empty");
     let contract = parse(&filled, &(spec + "Lock accounts.\n")).unwrap();
     assert_eq!(contract.criteria[0].id, "AC-001");
 }

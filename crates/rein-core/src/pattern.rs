@@ -6,6 +6,7 @@ use std::path::Path;
 use globset::{GlobBuilder, GlobMatcher};
 
 use crate::git::RepoPath;
+use crate::outcome::{Detail, foreign, why};
 
 /// `*` and `?` stay within one path segment; `**` is a whole segment.
 #[derive(Clone, Debug)]
@@ -15,20 +16,20 @@ pub struct PathPattern {
 }
 
 impl PathPattern {
-    pub fn parse(text: &str) -> Result<PathPattern, String> {
-        let bad = |why: &str| Err(format!("pattern \"{text}\": {why}"));
+    pub fn parse(text: &str) -> Result<PathPattern, Detail> {
+        let bad = |detail: Detail| Err(why("why-pattern").with("pattern", text).about(detail));
         if text.is_empty() {
-            return bad("is empty");
+            return bad(why("why-empty"));
         }
         if let Some(c) = text.chars().find(|c| "!{}[]\\".contains(*c)) {
-            return bad(&format!("`{c}` is not supported"));
+            return bad(why("why-character").with("character", c));
         }
         for segment in text.split('/') {
             match segment {
-                "" => return bad("must not start or end with `/` or contain `//`"),
-                "." | ".." => return bad("`.` and `..` are not supported"),
+                "" => return bad(why("why-slashes")),
+                "." | ".." => return bad(why("why-dots")),
                 "**" => {}
-                s if s.contains("**") => return bad("`**` must be a whole path segment"),
+                s if s.contains("**") => return bad(why("why-double-star")),
                 _ => {}
             }
         }
@@ -37,7 +38,7 @@ impl PathPattern {
             .literal_separator(true)
             .backslash_escape(false)
             .build()
-            .map_err(|e| e.to_string())?;
+            .map_err(foreign)?;
         Ok(PathPattern {
             text: text.to_string(),
             matcher: glob.compile_matcher(),

@@ -4,7 +4,7 @@
 
 pub mod release;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
@@ -22,11 +22,33 @@ fn assert_texts_fit(stdout: &[u8]) {
         let params: BTreeMap<String, String> =
             serde_json::from_value(finding["params"].clone()).expect("params");
         for lang in [Lang::En, Lang::Ko] {
-            let given: Vec<&String> = params.keys().collect();
-            let asked = catalog_variables(lang, key);
-            assert_eq!(given, asked.iter().collect::<Vec<_>>(), "{key}");
+            let mut asked = catalog_variables(lang, key);
+            // A reason that the message has no place for gets its own line.
+            let has_place = asked.remove("detail");
+            assert!(!has_place || finding["detail"].is_object(), "{key}");
+            assert_eq!(
+                params.keys().collect::<Vec<_>>(),
+                asked.iter().collect::<Vec<_>>(),
+                "{key}"
+            );
+            assert_reason_fits(lang, &finding["detail"]);
         }
     }
+}
+
+/// Nothing prints the inner reason of a reason unless its text asks for it.
+fn assert_reason_fits(lang: Lang, detail: &Value) {
+    let Some(key) = detail["message_key"].as_str() else {
+        assert!(detail.is_null(), "{detail}");
+        return;
+    };
+    let given = detail["params"].as_object().into_iter().flatten();
+    let mut given: BTreeSet<String> = given.map(|(name, _)| name.clone()).collect();
+    if detail["detail"].is_object() {
+        given.insert("detail".to_string());
+    }
+    assert_eq!(given, catalog_variables(lang, key), "{key}");
+    assert_reason_fits(lang, &detail["detail"]);
 }
 
 pub struct TestRepo {

@@ -7,9 +7,9 @@ use std::fmt::Write;
 use rein_core::baseline::BASELINE_FILE;
 use rein_core::contract::ContractKind;
 use rein_core::criteria::CriterionStatus;
-use rein_core::escapes::{EscapesReport, SourceUpdate};
+use rein_core::escapes::{EscapesReport, SourceUpdate, Update};
 use rein_core::link::LinkMethod;
-use rein_core::outcome::{Finding, Outcome};
+use rein_core::outcome::{Detail, Finding, Outcome};
 use rein_core::ratchet::{EscapeState, MARKERS, today, waiver_finding};
 use rein_core::runner::{CheckRun, CheckStatus};
 use rein_core::snapshot::Mode;
@@ -17,10 +17,10 @@ use rein_core::status::StatusReport;
 use rein_core::summary::{ContractRef, Summary, VerifyProfile};
 use rein_core::text::is_hidden;
 
-use crate::catalog::Catalog;
+use crate::catalog::{Catalog, catalog_variables};
 
 /// Parameters that are lists or tool output; every other one is one line.
-const MULTI_LINE: [&str; 6] = ["paths", "detail", "stderr", "tests", "escapes", "covers"];
+const MULTI_LINE: [&str; 6] = ["paths", "text", "stderr", "tests", "escapes", "covers"];
 
 pub(crate) fn params(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
     pairs
@@ -183,11 +183,16 @@ pub(crate) fn render_escapes(report: &EscapesReport, cat: &Catalog) -> String {
     printable(out)
 }
 
-pub(crate) fn render_updates(updates: &[SourceUpdate], cat: &Catalog) -> String {
-    let mut files: Vec<&str> = updates.iter().map(|u| u.file).collect();
+pub(crate) fn render_updates(update: &Update, cat: &Catalog) -> String {
+    let mut files: Vec<&str> = update.sources.iter().map(|u| u.file).collect();
     files.dedup();
     let files = params(&[("paths", &files.join(", "))]);
-    render_update_rows(updates, cat) + &printable(cat.render("baseline-next", &files) + "\n")
+    let next = if update.adopts {
+        "baseline-next-yet"
+    } else {
+        "baseline-next"
+    };
+    render_update_rows(&update.sources, cat) + &printable(cat.render(next, &files) + "\n")
 }
 
 pub(crate) fn render_update_rows(updates: &[SourceUpdate], cat: &Catalog) -> String {
@@ -318,8 +323,8 @@ fn check_detail(check: &CheckRun, cat: &Catalog) -> String {
     format!("{seconds:>7}  ({})", cat.render("tests-count", &count))
 }
 
-fn render_finding(finding: &Finding, cat: &Catalog) -> String {
-    let shown = finding.params.iter().map(|(name, value)| {
+fn shown(params: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+    let shown = params.iter().map(|(name, value)| {
         let value = if MULTI_LINE.contains(&name.as_str()) {
             value.trim_end().to_string()
         } else {
@@ -327,8 +332,24 @@ fn render_finding(finding: &Finding, cat: &Catalog) -> String {
         };
         (name.clone(), value)
     });
+    shown.collect()
+}
+
+pub(crate) fn render_detail(detail: &Detail, cat: &Catalog) -> String {
+    let mut values = shown(&detail.params);
+    let inner = detail.detail.as_ref().map(|d| render_detail(d, cat));
+    values.extend(inner.map(|text| ("detail".to_string(), text)));
+    cat.render(&detail.message_key, &values)
+}
+
+fn render_finding(finding: &Finding, cat: &Catalog) -> String {
+    let mut values = shown(&finding.params);
+    let detail = finding.detail.as_ref().map(|d| render_detail(d, cat));
+    let has_place = catalog_variables(cat.lang(), &finding.message_key).contains("detail");
+    let below = detail.clone().filter(|_| !has_place);
+    values.extend(detail.map(|text| ("detail".to_string(), text)));
     // Only the message itself starts at the margin.
-    let message = cat.render(&finding.message_key, &shown.collect());
+    let message = cat.render(&finding.message_key, &values);
     let message = message.replace('\n', "\n    ");
     let mut out = format!("[{}] {message}", one_line(&finding.rule_id));
     if let Some(location) = &finding.location {
@@ -338,6 +359,9 @@ fn render_finding(finding: &Finding, cat: &Catalog) -> String {
         }
     }
     out.push('\n');
+    if let Some(detail) = below {
+        let _ = writeln!(out, "    {}", detail.replace('\n', "\n    "));
+    }
     let raw = finding.raw_message.as_deref().unwrap_or("");
     if let Some(line) = raw.lines().map(str::trim).find(|l| !l.is_empty()) {
         let _ = writeln!(out, "    {line}");

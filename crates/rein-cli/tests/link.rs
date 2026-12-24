@@ -291,14 +291,14 @@ fn invalid_new_contract_reports_only_that() {
     let l = link(&r);
     assert_eq!(keys(&l), ["con-invalid"]);
     assert_eq!(l.findings[0].params["contract"], "mine");
-    assert!(l.findings[0].params["detail"].contains("covers"));
+    assert!(l.findings[0].why().contains("covers"));
     assert_eq!(uncovered(&l), ["src/x/a.txt"]);
 
     r.write_contract("mine", &feature("src/x/**"));
     r.remove("contracts/mine/spec.md");
     let l = link(&r);
     assert_eq!(keys(&l), ["con-invalid"]);
-    assert!(l.findings[0].params["detail"].contains("spec.md"));
+    assert!(l.findings[0].why().contains("spec.md"));
 }
 
 #[test]
@@ -309,7 +309,7 @@ fn contract_file_that_git_ignores_is_missing() {
     r.write_contract("mine", &feature("src/x/**"));
     let l = link(&r);
     assert_eq!(keys(&l), ["con-invalid"]);
-    assert!(l.findings[0].params["detail"].contains("acceptance.toml"));
+    assert!(l.findings[0].why().contains("acceptance.toml"));
 }
 
 #[test]
@@ -445,7 +445,7 @@ fn symlinked_contract_file_is_invalid() {
     std::os::unix::fs::symlink("../../elsewhere.toml", &file).unwrap();
     let l = link(&r);
     assert_eq!(keys(&l), ["con-invalid"]);
-    assert!(l.findings[0].params["detail"].contains("symbolic link"));
+    assert!(l.findings[0].why().contains("why-link"));
 }
 
 #[test]

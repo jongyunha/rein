@@ -4,7 +4,7 @@ use rein_core::sarif::{Level, PathBase, SarifReport, SarifResult, parse_sarif};
 use serde_json::{Value, json};
 
 fn parse_in(root: &Path, cwd: &Path, log: &Value) -> Result<SarifReport, String> {
-    parse_sarif(log.to_string().as_bytes(), &PathBase { root, cwd })
+    parse_sarif(log.to_string().as_bytes(), &PathBase { root, cwd }).map_err(|e| e.to_string())
 }
 
 fn try_parse(log: &Value) -> Result<SarifReport, String> {

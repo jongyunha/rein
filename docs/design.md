@@ -197,7 +197,7 @@ flowchart LR
 - `checks[]`: id, 프로그램과 인자, cwd, 종료 코드, 소요, 상태(pass|fail|error|skipped|timeout), 결과 파일
 - `contracts[]`: 연결된 계약, 연결 방법(새 계약 | 트레일러 | `--contract`)
 - `criteria[]`: (계약 ID, 기준 ID), 짝지어진 테스트, 상태
-- `findings[]`: `rule_id`, `severity`, `message_key`, `params`, 선택적 위치(`path`, `line`, `column`, 끝 위치), 외부 도구 원문 `raw_message`(번역하지 않는다)
+- `findings[]`: `rule_id`, `severity`, `message_key`, `params`, 선택적 이유(`detail`: 같은 꼴의 `message_key`·`params`·`detail`. 도구와 운영체제의 글은 `why-raw` 의 `text`), 선택적 위치(`path`, `line`, `column`, 끝 위치), 외부 도구 원문 `raw_message`(번역하지 않는다)
 - `escapes[]`: 래칫 대상 탈출구(5.9). 종류(`skipped-test`, `suppression`, `skip-marker`), 검사(`check_id`, 표지는 `null`), `id`(테스트 ID 또는 발생 건 ID), 상태(`accepted` 기준선이 받아들임, `waived` 예외, `new` 둘 다 아님). PR 고지는 여기 없고 효과 0 인 지적으로 `findings[]` 에 있다. 같은 사실을 두 곳에 두면 어긋난다
 - `exit_code`
 

@@ -182,7 +182,7 @@ fn malformed_when_changed_glob_is_error_before_any_check_runs() {
         let s = fast(&repo(&body));
         assert_eq!(s.exit_code, 2);
         assert_eq!(keys(&s), ["cfg-invalid", "pol-base-broken"]);
-        assert!(finding(&s, "cfg-invalid").params["detail"].contains(pattern));
+        assert!(finding(&s, "cfg-invalid").why().contains(pattern));
         assert!(s.checks.is_empty());
     }
 }

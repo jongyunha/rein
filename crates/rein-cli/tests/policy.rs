@@ -246,7 +246,7 @@ fn policy_that_git_ignores_is_an_error() {
     r.write("rein.toml", toml("mine").as_bytes());
     let finding = error(&r);
     assert_eq!(finding.message_key, "cfg-invalid");
-    assert!(finding.params["detail"].contains("ignored"), "{finding:?}");
+    assert!(finding.why().contains("why-ignored"), "{finding:?}");
 }
 
 #[cfg(unix)]
@@ -335,7 +335,7 @@ fn policy_file_left_out_of_a_sparse_checkout_is_an_error() {
     let finding = error(&r);
     assert_eq!(finding.message_key, "own-codeowners-invalid");
     assert_eq!(finding.params["file"], ".github/CODEOWNERS");
-    assert!(finding.params["detail"].contains("sparse"), "{finding:?}");
+    assert!(finding.why().contains("why-not-checked-out"), "{finding:?}");
 }
 
 #[test]
@@ -347,7 +347,7 @@ fn unreadable_codeowners_is_an_error() {
     assert_eq!(finding.message_key, "own-codeowners-invalid");
     assert_eq!(finding.params["file"], "CODEOWNERS");
     assert!(
-        finding.params["detail"].starts_with("line 2: "),
+        finding.why().starts_with("why-line line=2: "),
         "{finding:?}"
     );
     // GitHub stops at the first file, so the broken one is not read.

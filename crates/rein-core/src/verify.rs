@@ -15,7 +15,7 @@ use crate::escape_ratchet::escape_change;
 use crate::git::{Git, GitError, RepoPath};
 use crate::link::{LinkRequest, LinkedContract, link_contracts};
 use crate::markers::{TestSources, read_sources};
-use crate::outcome::{Finding, Outcome, combine_all, listed};
+use crate::outcome::{Finding, Outcome, combine_all, foreign, in_check, listed, named};
 use crate::ownership::ownership_findings;
 use crate::pattern::PathPattern;
 use crate::policy::{PolicyRequest, PolicySource, load_policy};
@@ -105,7 +105,7 @@ fn exit_code(summary: &Summary) -> i32 {
 pub(crate) fn unwritable(path: &Path, e: &std::io::Error) -> Finding {
     Finding::new(&rules::RUN_TOOL_ERROR, "run-output-unwritable")
         .param("path", path.to_string_lossy())
-        .param("detail", e.to_string())
+        .because(foreign(e))
 }
 
 pub(crate) fn prepare(req: &VerifyRequest) -> Result<(Git, PathBuf, RunDir), Finding> {
@@ -284,7 +284,7 @@ fn judge(
     summary.criteria = criteria;
 
     let is_chore = |l: &LinkedContract| l.contract.kind == ContractKind::Chore;
-    let (findings, mut escapes) = ratchet(&RatchetInput {
+    let (mut findings, mut escapes) = ratchet(&RatchetInput {
         policy: &policy,
         checks: &summary.checks,
         chore_only: !links.linked.is_empty() && links.linked.iter().all(is_chore),
@@ -292,6 +292,13 @@ fn judge(
         root: git.root(),
         sources: sources.as_deref(),
     });
+    if policy.source == PolicySource::Bootstrap {
+        // Such a change can write the baselines itself.
+        let notes = [rules::NOTE_NO_BASELINE.id, rules::NOTE_BASELINE_OLD.id];
+        for note in findings.iter_mut().filter(|f| notes.contains(&&*f.rule_id)) {
+            note.message_key += "-yet";
+        }
+    }
     summary.findings.extend(findings);
     for escape in &mut escapes {
         escape.id = redactor.redact(&escape.id);
@@ -356,7 +363,7 @@ fn path_filter(decl: &CheckDecl) -> Result<Vec<PathPattern>, Finding> {
         .iter()
         .map(|text| {
             PathPattern::parse(text)
-                .map_err(|e| config::invalid(format!("check \"{}\": when_changed: {e}", decl.id)))
+                .map_err(|e| config::invalid(in_check(&decl.id, named("when_changed", e))))
         })
         .collect()
 }
