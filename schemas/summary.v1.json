@@ -187,6 +187,28 @@
         }
       }
     },
+    "detail": {
+      "description": "Why something is wrong, as a message of the catalog; why-raw is the text of a tool, a library or the system",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message_key"
+      ],
+      "properties": {
+        "message_key": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
+        }
+      }
+    },
     "finding": {
       "type": "object",
       "additionalProperties": false,
@@ -219,6 +241,9 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "detail": {
+          "$ref": "#/$defs/detail"
         },
         "location": {
           "$ref": "#/$defs/location"

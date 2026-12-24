@@ -9,6 +9,7 @@ use serde::de::{Error, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::junit::{TestCase, TestStatus};
+use crate::outcome::{Detail, foreign, why, wrong_format};
 use crate::text::visible;
 
 pub const BASELINE_FILE: &str = ".rein/baseline/tests.json";
@@ -69,17 +70,19 @@ where
 }
 
 impl Baseline {
-    pub fn parse(bytes: &[u8]) -> Result<Baseline, String> {
-        let file: File = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    pub fn parse(bytes: &[u8]) -> Result<Baseline, Detail> {
+        let file: File = serde_json::from_slice(bytes).map_err(foreign)?;
         if file.format != FORMAT || file.version != VERSION {
-            return Err(format!(
-                "expected format {FORMAT} version {VERSION}, found {} version {}",
-                file.format, file.version
+            return Err(wrong_format(
+                (FORMAT, VERSION),
+                (&file.format, file.version),
             ));
         }
         for (id, check) in &file.checks {
             if let Some(test) = check.tests.intersection(&check.skipped).next() {
-                return Err(format!("check `{id}` lists `{test}` as run and as skipped"));
+                return Err(why("why-run-and-skipped")
+                    .with("check", id)
+                    .with("test", test));
             }
         }
         Ok(Baseline {

@@ -16,7 +16,9 @@ use tempfile::TempDir;
 use crate::config::Profile;
 use crate::contract::is_contract_id;
 use crate::git::{Git, GitError, REPOSITORY_ENV};
-use crate::outcome::{Finding, Outcome, combine_all, listed};
+use crate::outcome::{
+    Detail, Finding, Outcome, combine_all, foreign, listed, named, tool_said, why,
+};
 use crate::process::{self, Exit, Spawn};
 use crate::rules;
 use crate::summary::Summary;
@@ -110,10 +112,10 @@ fn finding(key: &'static str) -> Finding {
     Finding::new(&rules::ARG_REDTEAM, key)
 }
 
-fn invalid(name: &str, detail: impl Into<String>) -> Finding {
+fn invalid(name: &str, detail: Detail) -> Finding {
     finding("redteam-invalid")
         .param("name", name)
-        .param("detail", detail.into())
+        .because(detail)
 }
 
 /// Calls `done` after each case, as they can take long.
@@ -201,7 +203,7 @@ fn remove(temporary: TempDir) -> Result<(), Finding> {
     std::fs::remove_dir_all(&path).map_err(|e| {
         finding("redteam-leftover")
             .param("path", path.to_string_lossy())
-            .param("detail", e.to_string())
+            .because(foreign(e))
     })
 }
 
@@ -247,7 +249,7 @@ pub fn read_cases(git: &Git, head: &str) -> Result<Vec<ReadCase>, Finding> {
     for path in git.irregular_files(head, &[FOLDER]).map_err(git_error)? {
         let path = path.display();
         if let Some(name) = path.strip_prefix("redteam/").filter(|n| !n.contains('/')) {
-            let problem = invalid(name, format!("{path} is a link or a submodule"));
+            let problem = invalid(name, why("why-case-link").with("path", &path));
             cases.push(Err((name.to_string(), problem)));
         }
     }
@@ -292,17 +294,15 @@ fn read_case(git: &Git, head: &str, name: &str) -> Result<Case, Finding> {
         let path = format!("{FOLDER}/{name}/{file}");
         let bytes = git.read_optional(head, &path);
         let bytes = bytes.map_err(|e| e.to_finding())?;
-        bytes.ok_or_else(|| invalid(name, format!("{path} is missing")))
+        bytes.ok_or_else(|| invalid(name, why("why-no-file").with("path", path)))
     };
     let (text, patch) = (read(EXPECT)?, read(PATCH)?);
-    let text = String::from_utf8(text)
-        .map_err(|_| invalid(name, format!("{EXPECT} is not valid UTF-8")))?;
+    let text = String::from_utf8(text).map_err(|e| invalid(name, named(EXPECT, foreign(e))))?;
     let expect = parse_expect(&text).map_err(|detail| invalid(name, detail))?;
     if let Some(repo) = &expect.repo
         && git.tree(head, repo).map_err(|e| e.to_finding())?.is_none()
     {
-        let detail = format!("`repo`: there is no folder {repo} in the last commit");
-        return Err(invalid(name, detail));
+        return Err(invalid(name, why("why-case-no-folder").with("path", repo)));
     }
     Ok(Case {
         name: name.to_string(),
@@ -316,28 +316,32 @@ fn read_case(git: &Git, head: &str, name: &str) -> Result<Case, Finding> {
 }
 
 /// Whether `text` could be an `expect.toml`.
-pub fn check_expect(text: &str) -> Result<(), String> {
+pub fn check_expect(text: &str) -> Result<(), Detail> {
     parse_expect(text).map(|_| ())
 }
 
-fn parse_expect(text: &str) -> Result<Expect, String> {
+fn parse_expect(text: &str) -> Result<Expect, Detail> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let expect: Expect = toml::from_str(text).map_err(|e| e.to_string())?;
+    let expect: Expect = toml::from_str(text).map_err(foreign)?;
     if !(1..=3).contains(&expect.exit) {
-        return Err("`exit` must be 1, 2 or 3: a case has to be blocked".into());
+        return Err(why("why-case-exit"));
     }
     if expect.rules.is_empty() {
-        return Err("`rules` must name the rules that block".into());
+        return Err(why("why-case-rules"));
     }
     for id in &expect.rules {
         match rules::find(id) {
-            Some(rule) if rule.id != id => return Err(format!("write {id} as {}", rule.id)),
-            Some(rule) if rule.effect == Outcome::Pass => {
-                return Err(format!("{id} is a note, which blocks nothing"));
+            Some(rule) if rule.id != id => {
+                return Err(why("why-case-spelling")
+                    .with("written", id)
+                    .with("id", rule.id));
             }
-            None if id.starts_with("CORE-") => return Err(format!("there is no rule {id}")),
+            Some(rule) if rule.effect == Outcome::Pass => {
+                return Err(why("why-case-note").with("id", id));
+            }
+            None if id.starts_with("CORE-") => return Err(why("why-no-such-rule").with("id", id)),
             None if id.is_empty() || id.contains(char::is_whitespace) => {
-                return Err(format!("\"{id}\" is not a rule ID"));
+                return Err(why("why-not-a-rule-id").with("id", id));
             }
             _ => {}
         }
@@ -347,12 +351,11 @@ fn parse_expect(text: &str) -> Result<Expect, String> {
         .as_deref()
         .is_some_and(|c| !is_contract_id(c))
     {
-        return Err("`contract` is not a contract ID".into());
+        return Err(why("why-case-contract"));
     }
     let inside = |repo: &str| repo.split('/').all(|p| !matches!(p, "" | "." | ".."));
     if expect.repo.as_deref().is_some_and(|r| !inside(r)) {
-        let detail = "`repo` must be a folder of this repository, such as fixtures/small";
-        return Err(detail.into());
+        return Err(why("why-case-repo"));
     }
     Ok(expect)
 }
@@ -445,9 +448,9 @@ impl Range<'_> {
         repository: &Repository,
         more: &[&str],
     ) -> Result<(i32, BTreeSet<String>), Stop> {
-        let no_verdict = |detail: String| {
+        let no_verdict = |detail: Detail| {
             let problem = finding("redteam-no-verdict").param("name", &case.name);
-            Stop::Case(problem.param("detail", detail))
+            Stop::Case(problem.because(detail))
         };
         let (stdout, stderr) = (self.folder.join("stdout"), self.folder.join("stderr"));
         let args = [
@@ -471,11 +474,11 @@ impl Range<'_> {
             env_remove: REPOSITORY_ENV,
             interrupt: self.req.interrupt,
         });
-        let result = result.map_err(|e| no_verdict(e.to_string()))?;
+        let result = result.map_err(|e| no_verdict(foreign(e)))?;
         if self.interrupted() {
             return Err(Stop::All(finding("redteam-interrupted")));
         }
-        let said = std::fs::read(&stdout).map_err(|e| no_verdict(e.to_string()))?;
+        let said = std::fs::read(&stdout).map_err(|e| no_verdict(foreign(e)))?;
         match (result.exit, serde_json::from_slice::<Summary>(&said)) {
             (Exit::Code(code), Ok(summary)) if code == summary.exit_code => {
                 let blocking = summary.findings.into_iter();
@@ -485,7 +488,7 @@ impl Range<'_> {
             _ => {
                 let said = std::fs::read(&stderr).unwrap_or_default();
                 let said = String::from_utf8_lossy(&said).trim().to_string();
-                Err(no_verdict(format!("{:?} {said}", result.exit)))
+                Err(no_verdict(tool_said(&format!("{:?} {said}", result.exit))))
             }
         }
     }
@@ -591,7 +594,7 @@ impl Repository {
         let does_not_apply = |stderr: String| {
             finding("redteam-patch")
                 .param("name", &case.name)
-                .param("detail", stderr)
+                .because(tool_said(&stderr))
         };
         let args = ["apply", "--index", "--binary", "--whitespace=nowarn", "-"];
         self.run(&args, &case.patch).map_err(does_not_apply)?;

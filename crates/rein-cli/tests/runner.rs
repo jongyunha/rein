@@ -279,7 +279,7 @@ fn missing_cwd_is_reported_as_such() {
     d.cwd = Some("no/such/dir".into());
     let c = run(&TestRepo::new(), &d);
     assert_eq!(keys(&c), [("CORE-RUN-001", "run-spawn-failed")]);
-    assert!(c.findings[0].params["detail"].contains("no/such/dir"));
+    assert!(c.findings[0].why().contains("no/such/dir"));
 }
 
 #[test]

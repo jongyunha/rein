@@ -241,3 +241,6 @@ nobody will notice when they get lost:
 ```sh
 rein escapes --update-baseline
 ```
+
+The change that brings the first `rein.toml` needs no second pull request: run the
+command on its branch, and commit `.rein/baseline/` together with `rein.toml`.

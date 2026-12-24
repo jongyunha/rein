@@ -12,6 +12,7 @@ use quick_xml::reader::Reader;
 use serde::{Deserialize, Serialize};
 
 use crate::contract::normalize_id;
+use crate::outcome::{Detail, foreign, why};
 
 const MAX_MESSAGE_BYTES: usize = 4096;
 const CRITERION_PROPERTY: &str = "rein-criterion";
@@ -40,10 +41,14 @@ pub struct TestCase {
 
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
-pub struct JunitError(pub String);
+pub struct JunitError(pub Detail);
 
-fn err(message: impl std::fmt::Display) -> JunitError {
-    JunitError(message.to_string())
+fn err(detail: Detail) -> JunitError {
+    JunitError(detail)
+}
+
+fn broken(error: impl std::error::Error) -> JunitError {
+    JunitError(foreign(error))
 }
 
 /// Passed, failed and errored tests; skipped tests did not run.
@@ -87,12 +92,12 @@ struct Parser {
 }
 
 pub fn parse_junit(xml: &[u8]) -> Result<Vec<TestCase>, JunitError> {
-    let text = std::str::from_utf8(xml).map_err(err)?;
+    let text = std::str::from_utf8(xml).map_err(broken)?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut reader = Reader::from_str(text);
     let mut parser = Parser::default();
     loop {
-        match reader.read_event().map_err(err)? {
+        match reader.read_event().map_err(broken)? {
             Event::Start(e) => {
                 let node = parser.open(&e)?;
                 parser.stack.push(node);
@@ -103,39 +108,39 @@ pub fn parse_junit(xml: &[u8]) -> Result<Vec<TestCase>, JunitError> {
             }
             Event::End(_) => {
                 let node = parser.stack.pop();
-                parser.close(node.ok_or_else(|| err("unexpected end tag"))?)?;
+                parser.close(node.ok_or_else(|| err(why("why-junit-end-tag")))?)?;
             }
             Event::Text(t) => parser.add_text(&t.xml10_content())?,
             Event::CData(t) => parser.add_text(&t.xml10_content())?,
             Event::GeneralRef(r) => {
-                let resolved = match r.resolve_char_ref().map_err(err)? {
+                let resolved = match r.resolve_char_ref().map_err(broken)? {
                     Some(c) => c.to_string(),
                     None => quick_xml::escape::unescape(&format!("&{};", r.xml10_content()))
-                        .map_err(err)?
+                        .map_err(broken)?
                         .into_owned(),
                 };
                 parser.add_text(&resolved)?;
             }
-            Event::DocType(_) => return Err(err("DOCTYPE is not allowed")),
+            Event::DocType(_) => return Err(err(why("why-junit-doctype"))),
             Event::Eof => break,
             Event::Decl(_) | Event::PI(_) | Event::Comment(_) => {}
         }
     }
     if !parser.stack.is_empty() {
-        return Err(err("unexpected end of file: unclosed element"));
+        return Err(err(why("why-junit-unclosed")));
     }
     if parser.suites == 0 {
-        return Err(err("no testsuites or testsuite element"));
+        return Err(err(why("why-junit-no-suite")));
     }
     Ok(keep_last(parser.cases))
 }
 
 fn attr(e: &BytesStart, name: &str) -> Result<Option<String>, JunitError> {
-    match e.try_get_attribute(name).map_err(err)? {
+    match e.try_get_attribute(name).map_err(broken)? {
         None => Ok(None),
         Some(a) => Ok(Some(
             a.normalized_value(XmlVersion::Implicit1_0)
-                .map_err(err)?
+                .map_err(broken)?
                 .into_owned(),
         )),
     }
@@ -178,16 +183,16 @@ impl Parser {
         let name = e.name();
         let name: &str = name.as_ref();
         match (self.stack.last_mut(), name) {
-            (None, _) if self.suites > 0 => Err(err("more than one root element")),
+            (None, _) if self.suites > 0 => Err(err(why("why-junit-two-roots"))),
             (None, "testsuites" | "testsuite") => self.suite(e),
-            (None, other) => Err(err(format!("root element is <{other}>, not a test suite"))),
+            (None, other) => Err(err(why("why-junit-root").with("name", format!("<{other}>")))),
             (Some(Node::Suite(_)), "testsuite") => self.suite(e),
             (Some(Node::Suite(suite)), "testcase") => Ok(Node::Case(TestCase {
                 suite: match attr(e, "classname")? {
                     Some(classname) => classname,
                     None => suite.name.clone(),
                 },
-                name: attr(e, "name")?.ok_or_else(|| err("testcase without a name"))?,
+                name: attr(e, "name")?.ok_or_else(|| err(why("why-junit-no-name")))?,
                 status: TestStatus::Passed,
                 file: attr(e, "file")?,
                 line: attr(e, "line")?.and_then(|l| l.trim().parse().ok()),
@@ -260,10 +265,7 @@ impl Parser {
             }
             Node::Suite(suite) => {
                 if suite.counts_failures && !suite.lists_failures {
-                    return Err(err(format!(
-                        "suite \"{}\" counts failures but lists no failing test",
-                        suite.name
-                    )));
+                    return Err(err(why("why-junit-counts").with("suite", &suite.name)));
                 }
                 suite.lists_failures
             }
@@ -286,7 +288,7 @@ impl Parser {
             Some(Node::Outcome(body) | Node::SuiteOutcome(_, body)) => body.push_str(text),
             Some(_) => {}
             None if text.trim().is_empty() => {}
-            None => return Err(err("text outside the root element")),
+            None => return Err(err(why("why-junit-text"))),
         }
         Ok(())
     }

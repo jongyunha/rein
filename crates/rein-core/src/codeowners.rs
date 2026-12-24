@@ -9,6 +9,7 @@ use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use regex::Regex;
 
 use crate::git::RepoPath;
+use crate::outcome::{Detail, at_line, foreign, why};
 
 /// Where GitHub looks, in this order. Only the first file that exists counts.
 pub const LOCATIONS: [&str; 3] = [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"];
@@ -32,14 +33,14 @@ struct Rule {
 }
 
 impl CodeOwners {
-    pub fn parse(bytes: &[u8]) -> Result<CodeOwners, String> {
+    pub fn parse(bytes: &[u8]) -> Result<CodeOwners, Detail> {
         if bytes.len() >= MAX_BYTES {
-            return Err("3 MB or larger".to_string());
+            return Err(why("why-codeowners-size"));
         }
-        let text = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
+        let text = std::str::from_utf8(bytes).map_err(foreign)?;
         let mut rules = vec![];
         for (i, line) in text.lines().enumerate() {
-            let rule = parse_line(line).map_err(|why| format!("line {}: {why}", i + 1))?;
+            let rule = parse_line(line).map_err(|e| at_line(i + 1, e))?;
             rules.extend(rule);
         }
         Ok(CodeOwners { rules })
@@ -56,7 +57,7 @@ impl CodeOwners {
 }
 
 /// `None` for a blank line or a comment.
-fn parse_line(line: &str) -> Result<Option<Rule>, String> {
+fn parse_line(line: &str) -> Result<Option<Rule>, Detail> {
     let line = line.trim_matches(BLANK);
     if line.is_empty() || line.starts_with('#') {
         return Ok(None);
@@ -66,11 +67,12 @@ fn parse_line(line: &str) -> Result<Option<Rule>, String> {
     let owners = rest.split(BLANK).filter(|t| !t.is_empty());
     for owner in owners.take_while(|t| !t.starts_with('#')) {
         if !OWNER.is_match(owner) {
-            return Err(format!("\"{owner}\" is not @user, @org/team or an email"));
+            return Err(why("why-owner").with("owner", owner));
         }
         has_owner = true;
     }
-    let matcher = matcher(pattern).map_err(|why| format!("pattern \"{pattern}\": {why}"))?;
+    let matcher =
+        matcher(pattern).map_err(|e| why("why-pattern").with("pattern", pattern).about(e))?;
     Ok(Some(Rule { matcher, has_owner }))
 }
 
@@ -89,13 +91,13 @@ fn split_pattern(line: &str) -> (&str, &str) {
     (line, "")
 }
 
-fn matcher(pattern: &str) -> Result<GlobSet, String> {
+fn matcher(pattern: &str) -> Result<GlobSet, Detail> {
     let text = pattern.replace("\\ ", " ");
     if let Some(c) = text.chars().find(|c| "![]{}\\".contains(*c)) {
-        return Err(format!("`{c}` is not supported"));
+        return Err(why("why-character").with("character", c));
     }
     if text.chars().any(|c| c.is_whitespace() && c != ' ') {
-        return Err("has white space other than spaces and tabs".to_string());
+        return Err(why("why-white-space"));
     }
     let body = text.strip_prefix('/').unwrap_or(&text);
     let (body, is_folder) = match body.strip_suffix('/') {
@@ -105,9 +107,9 @@ fn matcher(pattern: &str) -> Result<GlobSet, String> {
     let segments: Vec<&str> = body.split('/').collect();
     for segment in &segments {
         match *segment {
-            "" | "." | ".." => return Err("has an empty, `.` or `..` segment".to_string()),
+            "" | "." | ".." => return Err(why("why-segments")),
             "**" => {}
-            s if s.contains("**") => return Err("`**` must be a whole path segment".to_string()),
+            s if s.contains("**") => return Err(why("why-double-star")),
             _ => {}
         }
     }
@@ -133,9 +135,9 @@ fn matcher(pattern: &str) -> Result<GlobSet, String> {
             .literal_separator(true)
             .backslash_escape(false)
             .build();
-        set.add(glob.map_err(|e| e.to_string())?);
+        set.add(glob.map_err(foreign)?);
     }
-    set.build().map_err(|e| e.to_string())
+    set.build().map_err(foreign)
 }
 
 #[cfg(test)]
@@ -228,11 +230,15 @@ mod tests {
         ] {
             let error = CodeOwners::parse(line.as_bytes()).err();
             let error = error.unwrap_or_else(|| panic!("{line} was accepted"));
-            assert!(error.starts_with("line 1: "), "{error}");
+            let error = error.to_string();
+            assert!(error.starts_with("why-line line=1: "), "{error}");
         }
-        let error = CodeOwners::parse(b"* @o\n\n!a @o").err().unwrap();
-        assert!(error.starts_with("line 3: "), "{error}");
-        let error = CodeOwners::parse(b"\xff @o").err().unwrap();
+        let error = CodeOwners::parse(b"* @o\n\n!a @o")
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(error.starts_with("why-line line=3: "), "{error}");
+        let error = CodeOwners::parse(b"\xff @o").err().unwrap().to_string();
         assert!(error.contains("utf-8"), "{error}");
     }
 
@@ -242,6 +248,7 @@ mod tests {
         file.resize(2_999_999, b'\n');
         assert!(CodeOwners::parse(&file).is_ok());
         file.push(b'\n');
-        assert!(CodeOwners::parse(&file).err().unwrap().contains("3 MB"));
+        let error = CodeOwners::parse(&file).err().unwrap();
+        assert_eq!(error.message_key, "why-codeowners-size");
     }
 }

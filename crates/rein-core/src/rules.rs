@@ -402,13 +402,18 @@ rule!(
     NOTE_NO_BASELINE,
     "CORE-NOTE-011",
     Outcome::Pass,
-    ["note-no-baseline", "note-no-escape-baseline"]
+    [
+        "note-no-baseline",
+        "note-no-escape-baseline",
+        "note-no-baseline-yet",
+        "note-no-escape-baseline-yet"
+    ]
 );
 rule!(
     NOTE_BASELINE_OLD,
     "CORE-NOTE-012",
     Outcome::Pass,
-    ["note-baseline-old"]
+    ["note-baseline-old", "note-baseline-old-yet"]
 );
 rule!(
     NOTE_BASELINE_CHANGE,

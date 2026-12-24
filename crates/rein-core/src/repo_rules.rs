@@ -5,7 +5,7 @@ use std::path::Path;
 
 use crate::config::{self, Config};
 use crate::git::{Git, GitError};
-use crate::outcome::Finding;
+use crate::outcome::{Detail, Finding, at_line, foreign, why};
 use crate::policy::{CONFIG, RULES, read_from_worktree};
 use crate::rules;
 
@@ -50,7 +50,7 @@ fn read_all(git: &Git) -> Result<Vec<RepoRule>, Finding> {
     let Some(bytes) = read_from_worktree(git, &known, CONFIG).map_err(config::invalid)? else {
         return Ok(vec![]);
     };
-    let text = std::str::from_utf8(&bytes).map_err(|e| config::invalid(e.to_string()))?;
+    let text = std::str::from_utf8(&bytes).map_err(|e| config::invalid(foreign(e)))?;
     read_rules(git, &Config::from_toml_str(text)?)
 }
 
@@ -59,14 +59,13 @@ pub(crate) fn read_rules(git: &Git, config: &Config) -> Result<Vec<RepoRule>, Fi
     let Some(prefix) = &config.rules_prefix else {
         return Ok(vec![]);
     };
-    let invalid =
-        |detail: String| Finding::new(&rules::CFG_RULES, "rules-invalid").param("detail", detail);
+    let invalid = |detail: Detail| Finding::new(&rules::CFG_RULES, "rules-invalid").because(detail);
     let known = git.worktree_files().map_err(|e| e.to_finding())?;
     let bytes = read_from_worktree(git, &known, RULES).map_err(invalid)?;
     let Some(bytes) = bytes else {
         return Err(Finding::new(&rules::CFG_RULES, "rules-missing").param("prefix", prefix));
     };
-    let text = std::str::from_utf8(&bytes).map_err(|e| invalid(e.to_string()))?;
+    let text = std::str::from_utf8(&bytes).map_err(|e| invalid(foreign(e)))?;
     parse_rules(text, prefix).map_err(invalid)
 }
 
@@ -86,7 +85,7 @@ const REVIEW_ONLY: &str = "review-only";
 /// Reads the headings `## <prefix>-<KIND>-<NNN> <title>` and the list of
 /// fields below each. Everything else is free text, as are examples in code
 /// blocks and comments. An error starts with `line <n>: `.
-pub fn parse_rules(text: &str, prefix: &str) -> Result<Vec<RepoRule>, String> {
+pub fn parse_rules(text: &str, prefix: &str) -> Result<Vec<RepoRule>, Detail> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut rules: Vec<RepoRule> = vec![];
     let mut draft: Option<Draft> = None;
@@ -98,12 +97,12 @@ pub fn parse_rules(text: &str, prefix: &str) -> Result<Vec<RepoRule>, String> {
             let start = number;
             loop {
                 let Some((number, line)) = lines.next() else {
-                    return Err(format!("line {start}: what starts here is never closed"));
+                    return Err(at_line(start, why("why-never-closed")));
                 };
                 if lists.is_left_by(line) {
-                    return Err(format!(
-                        "line {start}: what starts here is in an item of a list, which \
-                         ends on line {number}: close it before, or indent that line"
+                    return Err(at_line(
+                        start,
+                        why("why-closed-by-list").with("end", number),
                     ));
                 }
                 if lists.has(&end, line) {
@@ -121,15 +120,14 @@ pub fn parse_rules(text: &str, prefix: &str) -> Result<Vec<RepoRule>, String> {
         let is_underline = !underline.is_empty() && underline.chars().all(|c| c == '-');
         if is_outdented && is_underline && belongs_to(above, prefix) {
             let line = number - 1;
-            return Err(format!("line {line}: write this rule as \"## {above}\""));
+            return Err(at_line(line, why("why-underlined").with("heading", above)));
         }
         if is_outdented && is_heading(outdented) {
             finish(draft.take(), &mut rules)?;
             let heading = outdented.strip_prefix("##").filter(|h| !h.starts_with('#'));
             let heading = heading.map(without_closing);
             if let Some(heading) = heading.filter(|h| belongs_to(h, prefix)) {
-                let (id, title) = rule_heading(heading, prefix)
-                    .map_err(|problem| format!("line {number}: {problem}"))?;
+                let (id, title) = rule_heading(heading, prefix).map_err(|e| at_line(number, e))?;
                 draft = Some(Draft {
                     id,
                     title,
@@ -139,7 +137,7 @@ pub fn parse_rules(text: &str, prefix: &str) -> Result<Vec<RepoRule>, String> {
                 });
             }
         } else if let Some(rule) = &mut draft {
-            read_field(rule, line).map_err(|problem| format!("line {number}: {problem}"))?;
+            read_field(rule, line).map_err(|e| at_line(number, e))?;
         }
     }
     finish(draft, &mut rules)?;
@@ -278,7 +276,7 @@ fn belongs_to(heading: &str, prefix: &str) -> bool {
         && heading[prefix.len()..].starts_with('-')
 }
 
-fn rule_heading(heading: &str, prefix: &str) -> Result<(String, String), String> {
+fn rule_heading(heading: &str, prefix: &str) -> Result<(String, String), Detail> {
     let (id, title) = heading
         .split_once(char::is_whitespace)
         .unwrap_or((heading, ""));
@@ -291,27 +289,36 @@ fn rule_heading(heading: &str, prefix: &str) -> Result<(String, String), String>
     let is_number = |n: &str| n.len() == 3 && n.chars().all(|c| c.is_ascii_digit());
     match id.split('-').collect::<Vec<_>>()[..] {
         [first, kind, number] if first == prefix && is_kind(kind) && is_number(number) => {}
-        _ => return Err(format!("\"{id}\" must look like {prefix}-DB-001")),
+        _ => {
+            return Err(why("why-repo-rule-id")
+                .with("id", id)
+                .with("example", format!("{prefix}-DB-001")));
+        }
     }
     if title.trim().is_empty() {
-        return Err(format!("{id} has no title after its ID"));
+        return Err(why("why-no-title").with("id", id));
     }
     Ok((id.to_string(), title.trim().to_string()))
 }
 
 /// Takes `- <field>: <text>`, and lines that go on with it. Other text may
 /// stand below a rule as well.
-fn read_field(rule: &mut Draft, line: &str) -> Result<(), String> {
+fn read_field(rule: &mut Draft, line: &str) -> Result<(), Detail> {
     let field = item(line).and_then(|item| item.split_once(':'));
     let field = field.map(|(name, text)| (name.trim_end(), text));
     let is_name = |name: &str| !name.is_empty() && name.chars().all(|c| c.is_ascii_alphabetic());
     if let Some((name, text)) = field.filter(|(name, _)| is_name(name)) {
         let Some(at) = FIELDS.iter().position(|field| *field == name) else {
             let known = FIELDS.join(", ");
-            return Err(format!("unknown field \"{name}\" of {} ({known})", rule.id));
+            return Err(why("why-unknown-field")
+                .with("name", name)
+                .with("id", &rule.id)
+                .with("known", known));
         };
         if rule.fields[at].is_some() {
-            return Err(format!("{} has the field \"{name}\" twice", rule.id));
+            return Err(why("why-field-twice")
+                .with("name", name)
+                .with("id", &rule.id));
         }
         rule.fields[at] = Some(text.trim().to_string());
         rule.open = Some(at);
@@ -331,7 +338,7 @@ fn read_field(rule: &mut Draft, line: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn finish(draft: Option<Draft>, rules: &mut Vec<RepoRule>) -> Result<(), String> {
+fn finish(draft: Option<Draft>, rules: &mut Vec<RepoRule>) -> Result<(), Detail> {
     let Some(Draft {
         id,
         title,
@@ -344,16 +351,22 @@ fn finish(draft: Option<Draft>, rules: &mut Vec<RepoRule>) -> Result<(), String>
     };
     if let Some(other) = rules.iter().find(|r| r.id == id) {
         let first = other.line;
-        return Err(format!("line {line}: {id} is on line {first} already"));
+        return Err(at_line(
+            line,
+            why("why-rule-twice").with("id", id).with("first", first),
+        ));
     }
-    let [check, why, fix, docs] = fields.map(|text| text.filter(|t| !t.is_empty()));
+    let [check, reason, fix, docs] = fields.map(|text| text.filter(|t| !t.is_empty()));
     let needed = |text: Option<String>, name: &str| {
-        text.ok_or_else(|| format!("line {line}: {id} needs `- {name}: ...`"))
+        text.ok_or_else(|| {
+            let missing = why("why-field-missing").with("id", &id).with("name", name);
+            at_line(line, missing)
+        })
     };
     let check = needed(check, "check")?;
     rules.push(RepoRule {
         title,
-        why: needed(why, "why")?,
+        why: needed(reason, "why")?,
         fix: needed(fix, "fix")?,
         check: match check.as_str() {
             REVIEW_ONLY => RuleCheck::ReviewOnly,
@@ -389,7 +402,7 @@ mod tests {
     }
 
     fn parse(text: &str) -> Result<Vec<RepoRule>, String> {
-        parse_rules(text, "APP")
+        parse_rules(text, "APP").map_err(|e| e.to_string())
     }
 
     #[test]
@@ -471,7 +484,10 @@ mod tests {
             let end = if open.contains("<!--") { "-->" } else { fence };
             let text = format!("{open}\n  x\n\n{ONE}\n{end}\nx\n{fence}\n");
             let error = parse(&text).expect_err(open);
-            assert!(error.starts_with(&format!("line {line}: ")), "{error}");
+            assert!(
+                error.starts_with(&format!("why-line line={line}: ")),
+                "{error}"
+            );
             assert!(error.contains("list"), "{error}");
         }
     }
@@ -527,14 +543,14 @@ mod tests {
                 "why",
             ),
             (rule("## APP-DB-001 ##", fields), 3, "title"),
-            (rule("APP-DB-001 x\n---", fields), 3, "## APP-DB-001 x"),
+            (rule("APP-DB-001 x\n---", fields), 3, "why-underlined"),
             (format!("{good}\n{good}"), 11, "APP-DB-001"),
             (format!("{good}```\nx\n"), 8, "never"),
             (format!("{good}<!--\nx\n"), 8, "never"),
         ] {
             let error = parse(&text).expect_err(&text);
             assert!(
-                error.starts_with(&format!("line {line}: ")),
+                error.starts_with(&format!("why-line line={line}: ")),
                 "{error}\n{text}"
             );
             assert!(error.contains(part), "{error}");

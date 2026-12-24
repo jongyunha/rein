@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::baseline::{SEPARATOR, unique_checks};
+use crate::outcome::{Detail, foreign, why, wrong_format};
 use crate::text::visible;
 
 pub const ESCAPE_BASELINE_FILE: &str = ".rein/baseline/escapes.json";
@@ -52,17 +53,17 @@ pub struct Compared {
 }
 
 impl EscapeBaseline {
-    pub fn parse(bytes: &[u8]) -> Result<EscapeBaseline, String> {
-        let file: File = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    pub fn parse(bytes: &[u8]) -> Result<EscapeBaseline, Detail> {
+        let file: File = serde_json::from_slice(bytes).map_err(foreign)?;
         if file.format != FORMAT || file.version != VERSION {
-            return Err(format!(
-                "expected format {FORMAT} version {VERSION}, found {} version {}",
-                file.format, file.version
+            return Err(wrong_format(
+                (FORMAT, VERSION),
+                (&file.format, file.version),
             ));
         }
         let ids = file.checks.values().chain(&file.markers).flatten();
         if let Some(id) = ids.into_iter().find(|id| !is_escape_id(id)) {
-            return Err(format!("`{id}` is not an escape as rein prints it"));
+            return Err(why("why-not-an-escape").with("escape", id));
         }
         Ok(EscapeBaseline {
             checks: file.checks,

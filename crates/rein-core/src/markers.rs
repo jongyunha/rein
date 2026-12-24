@@ -8,7 +8,7 @@ use regex::Regex;
 
 use crate::escape_baseline::Occurrence;
 use crate::git::Git;
-use crate::outcome::Finding;
+use crate::outcome::{Detail, Finding, foreign, why};
 use crate::pattern::PathPattern;
 use crate::rules;
 use crate::text::readings;
@@ -50,10 +50,10 @@ pub struct Source {
 }
 
 impl LinePattern {
-    pub fn parse(text: &str) -> Result<LinePattern, String> {
-        let regex = Regex::new(text).map_err(|e| e.to_string())?;
+    pub fn parse(text: &str) -> Result<LinePattern, Detail> {
+        let regex = Regex::new(text).map_err(foreign)?;
         if regex.is_match("") {
-            return Err(format!("`{text}` matches an empty line, and so every line"));
+            return Err(why("why-matches-all").with("pattern", text));
         }
         Ok(LinePattern(regex))
     }
@@ -69,7 +69,7 @@ const INSIDE: char = '…';
 const MAX_LINE_COMMENT: usize = 3;
 
 impl Comment {
-    pub fn parse(text: &str) -> Result<Comment, String> {
+    pub fn parse(text: &str) -> Result<Comment, Detail> {
         let is_end = |end: &str| !end.is_empty() && !end.contains(char::is_whitespace);
         if let Some((open, close)) = text.split_once(INSIDE) {
             if is_end(open) && is_end(close) && !close.contains(INSIDE) {
@@ -78,11 +78,9 @@ impl Comment {
         } else if is_end(text) && text.chars().count() <= MAX_LINE_COMMENT {
             return Ok(Comment::Line(text.to_string()));
         }
-        Err(format!(
-            "`{text}` must be what starts a line comment, at most {MAX_LINE_COMMENT} characters \
-             such as `//`, or both ends of a block comment with `{INSIDE}` between them, \
-             such as `/*{INSIDE}*/`"
-        ))
+        Err(why("why-comment")
+            .with("comment", text)
+            .with("max", MAX_LINE_COMMENT))
     }
 
     fn start(&self) -> &str {

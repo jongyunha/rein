@@ -7,7 +7,7 @@ use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use crate::git::{Git, GitError};
-use crate::outcome::Finding;
+use crate::outcome::{Finding, foreign};
 use crate::process::is_executable;
 use crate::rules;
 
@@ -131,7 +131,7 @@ pub fn install(git: &Git) -> Result<(PathBuf, bool), Finding> {
     create(&path).map_err(|e| {
         Finding::new(&rules::ARG_START, "start-unwritable")
             .param("path", path.to_string_lossy())
-            .param("detail", e.to_string())
+            .because(foreign(e))
     })?;
     Ok((path, true))
 }

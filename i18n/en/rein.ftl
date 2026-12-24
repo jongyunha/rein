@@ -117,8 +117,11 @@ note-tests-behind = Needs human review: { $count } tests of check { $check } are
 note-check-gone = Needs human review: the baseline lists { $count } tests of { $check }, but rein.toml declares no such test check, so nothing notices if they disappear → restore the check, or run `rein escapes --update-baseline` on the base branch if it is gone for good
 note-escape-source-gone = Needs human review: the baseline lists { $count } escapes of { $source }, but rein.toml no longer declares it, so new ones go unseen → restore it, or run `rein escapes --update-baseline` on the base branch if it is gone for good
 note-no-baseline = Check { $check } has no test baseline, so nobody knows whether tests are gone or newly skipped (skipped now: { $skipped }) → run `rein escapes --update-baseline` on the base branch and merge the file in a pull request of its own
+note-no-baseline-yet = Check { $check } has no test baseline, so nobody knows whether tests are gone or newly skipped (skipped now: { $skipped }) → run `rein escapes --update-baseline` on this branch and commit the file together with rein.toml
 note-no-escape-baseline = There is no escape baseline for { $source }, so new escapes go unseen → run `rein escapes --update-baseline` on the base branch and merge the file in a pull request of its own
+note-no-escape-baseline-yet = There is no escape baseline for { $source }, so new escapes go unseen → run `rein escapes --update-baseline` on this branch and commit the file together with rein.toml
 note-baseline-old = { $count } tests of check { $check } are not in the baseline, so losing them later would go unseen → once this is merged, run `rein escapes --update-baseline` on the base branch and merge the file in a pull request of its own
+note-baseline-old-yet = { $count } tests of check { $check } are not in the baseline, so losing them later would go unseen → run `rein escapes --update-baseline` on this branch and commit the file together with rein.toml
 note-baseline-change = Needs human review: the baseline of check { $check } drops { $dropped } tests and accepts { $skipped } skipped ones that no earlier baseline has:
     { $tests }
 note-escape-baseline-new = Needs human review: the first baseline of { $source } accepts { $count } escapes:
@@ -252,6 +255,7 @@ baseline-updated-escapes = Escape baseline of { $source }: { $added } added, { $
 baseline-refused = Skipped tests that were not accepted ({ $count }); each needs a `[[waiver]]`, or has to run:
 baseline-refused-escapes = Not accepted ({ $count }); each needs a `[[waiver]]`, or has to go:
 baseline-next = Merge what changed in a pull request of its own: { $paths }
+baseline-next-yet = Commit what changed together with rein.toml: { $paths }
 
 ## `rein rules`.
 
@@ -335,3 +339,115 @@ init-next = Next: read these files and commit them together, in a pull request o
     How to write the first contract: https://github.com/jongyunha/rein/blob/main/docs/en/contracts.md
 init-next-policy = Next: read these files, and merge the policy alone, before the rest: { $paths }
 init-next-rest = These need a contract, since rein.toml is merged already → create one with `rein contract new server --chore` and list them in its `covers`: { $paths }
+
+# Why something is wrong. Stands for $detail in the messages above and in
+# others of this part.
+why-raw = { $text }
+why-named = { $name }: { $detail }
+why-line = line { $line }: { $detail }
+why-check = check "{ $check }": { $detail }
+why-waiver = [[waiver]] { $number }: { $detail }
+why-pattern = pattern "{ $pattern }": { $detail }
+why-results = results "{ $path }": { $detail }
+why-version = rein = "{ $version }": { $detail }
+why-format = expected format { $expected }, found { $found }
+why-empty = it is empty
+why-list-empty = { $name } must not be empty
+why-character = `{ $character }` is not supported
+why-slashes = it must not start or end with `/` or contain `//`
+why-dots = `.` and `..` are not supported
+why-double-star = `**` must be a whole path segment
+why-white-space = it has white space other than spaces and tabs
+why-segments = it has an empty, `.` or `..` segment
+why-matches-all = `{ $pattern }` matches an empty line, and so every line
+why-comment = `{ $comment }` must be what starts a line comment, at most { $max } characters such as `//`, or both ends of a block comment with `…` between them, such as `/*…*/`
+why-check-twice = there are two checks with the id "{ $check }"
+why-check-id = check id "{ $check }" must look like <scope>:<name> (lowercase letters, digits, '-')
+why-program-empty = program is empty
+why-cwd-outside = cwd "{ $cwd }" must be a relative path inside the repository
+why-no-cwd = the folder in cwd does not exist: { $cwd }
+why-rule-id = rule "{ $rule }" must look like AREA-KIND-001
+why-placeholder = unknown placeholder { $name }
+why-test-needs-results = kind = "test" requires results = {"{"} junit = "..." {"}"} or {"{"} test_results = "..." {"}"}
+why-sarif-needs-results = sarif needs results = {"{"} sarif = "..." {"}"}
+why-results-need-sarif = results.sarif needs sarif = {"{"} rule_prefix = "...", fail_on = ["error"] {"}"}
+why-results-both = results names junit or test_results, not both
+why-results-none = results names at least one of junit, test_results, sarif
+why-results-glob = results "{ $path }": a glob is allowed in the file name only
+why-results-outside = results "{ $path }" must name a file inside the repository
+why-results-git = results "{ $path }" must not point into .git
+why-exit-twice = exit code { $code } appears in more than one list
+why-timeout = timeout "{ $timeout }" must be <number>s|m|h, at most 24h
+why-sarif-prefix = sarif.rule_prefix "{ $prefix }" must be capital letters and digits, and not CORE or REIN
+why-fail-on = sarif.fail_on must name at least one of note, warning, error
+why-markers-no-files = [markers] test_files must name at least one pattern
+why-markers-nothing = [markers] needs assertion, skip or both
+why-prefix-shape = [rules] prefix "{ $prefix }" must be 2 to 10 uppercase letters and digits, starting with a letter
+why-prefix-core = [rules] prefix "CORE" is for the rules of rein itself
+why-prefix-taken = [rules] prefix "{ $prefix }" is the rule_prefix of check "{ $check }" already
+why-waiver-rule = rule "{ $rule }" cannot be waived; these can: { $known }
+why-waiver-other = { $rule } takes { $name }, not { $other }
+why-waiver-no-check = { $rule } takes no check
+why-waiver-sarif = check "{ $check }" is not a declared check with results.sarif
+why-waiver-test = check "{ $check }" is not a declared check of kind = "test"
+why-waiver-names = { $name } must name at least one, and none may be empty
+why-waiver-quotes = { $name } must be written the way rein prints them, in single quotes: a line break in a name is printed as \n
+why-waiver-id = "{ $id }" must be a full ID as rein prints it, { $shape }; there are no patterns
+why-expires = expires "{ $date }" must be a date like 2027-01-31
+why-run-and-skipped = check `{ $check }` lists `{ $test }` as run and as skipped
+why-not-an-escape = `{ $escape }` is not an escape as rein prints it
+why-test-without-name = a test of suite "{ $suite }" has no name
+why-sarif-version = expected SARIF version { $expected }, found { $found }
+why-sarif-no-runs = it has no runs, so nothing was analyzed
+why-sarif-failed = the tool says that it failed (executionSuccessful = false)
+why-sarif-tool-error = the tool reports an error of its own, so results may be missing
+why-sarif-external = its results are in other files, which rein does not read
+why-sarif-no-results = a run has no results, so the analysis did not finish
+why-sarif-no-rule = a result does not name its rule
+why-junit-doctype = DOCTYPE is not allowed
+why-junit-unclosed = it ends before all elements are closed
+why-junit-end-tag = it closes an element that is not open
+why-junit-no-suite = there is no testsuites or testsuite element
+why-junit-two-roots = there is more than one root element
+why-junit-root = the root element is { $name }, not a test suite
+why-junit-no-name = there is a testcase without a name
+why-junit-counts = suite "{ $suite }" counts failures but lists no failing test
+why-junit-text = there is text outside the root element
+why-codeowners-size = it has 3 MB or more, which GitHub does not read
+why-owner = "{ $owner }" is not @user, @org/team or an email
+why-contract-id = folder name "{ $name }" must be 1-64 of a-z, 0-9 and `-`, not starting with `-`
+why-covers-empty = covers needs at least one pattern
+why-spec-empty = spec.md: describe the change below the title
+why-no-criterion = a feature needs at least one [[criterion]]
+why-criterion-id = criterion id "{ $criterion }" must look like AC-001
+why-criterion-text = the text of criterion { $criterion } is empty
+why-criterion-twice = criterion id "{ $criterion }" is used twice (case, `-` and `_` do not matter)
+why-not-a-contract = it is not a contract folder with acceptance.toml and spec.md
+why-missing = it is missing or ignored by git
+why-link = it is a symbolic link
+why-never-closed = what starts here is never closed
+why-closed-by-list = what starts here is in an item of a list, which ends on line { $end }: close it before, or indent that line
+why-underlined = write this rule as "## { $heading }"
+why-repo-rule-id = "{ $id }" must look like { $example }
+why-no-title = { $id } has no title after its ID
+why-unknown-field = { $id } has the unknown field "{ $name }"; these exist: { $known }
+why-field-twice = { $id } has the field "{ $name }" twice
+why-field-missing = { $id } needs `- { $name }: ...`
+why-rule-twice = { $id } is on line { $first } already
+why-not-a-file = it is not a regular file
+why-not-a-folder = { $path } is not a folder
+why-not-checked-out = it is left out of this sparse checkout
+why-ignored = git ignores it
+why-in-git = it is inside the git directory
+why-tracked = git tracks it, so it is not a result file
+why-no-file = { $path } is missing
+why-case-link = { $path } is a link or a submodule
+why-case-no-folder = `repo`: the last commit has no folder { $path }
+why-case-exit = `exit` must be 1, 2 or 3: a case has to be blocked
+why-case-rules = `rules` must name the rules that block
+why-case-spelling = write { $written } as { $id }
+why-case-note = { $id } is a note, which blocks nothing
+why-case-contract = `contract` is not a contract ID
+why-case-repo = `repo` must be a folder of this repository, such as fixtures/small
+why-no-such-rule = there is no rule { $id }
+why-not-a-rule-id = "{ $id }" is not a rule ID

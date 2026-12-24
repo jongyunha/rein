@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::outcome::Finding;
+use crate::outcome::{Detail, Finding};
 use crate::text::visible;
 
 const MASK: &str = "[REDACTED]";
@@ -55,6 +55,9 @@ impl Redactor {
 
     pub fn redact_finding(&self, finding: &mut Finding) {
         for value in finding.params.values_mut() {
+            *value = self.redact(value);
+        }
+        for value in finding.detail.iter_mut().flat_map(Detail::values_mut) {
             *value = self.redact(value);
         }
         if let Some(raw) = &mut finding.raw_message {

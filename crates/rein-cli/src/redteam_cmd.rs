@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
-use rein_core::outcome::Finding;
+use rein_core::outcome::{Finding, foreign};
 use rein_core::redteam::{Case, CaseResult, CaseState, RedteamRequest, Report, redteam};
 use rein_core::rules;
 
@@ -34,7 +34,7 @@ pub(crate) fn run(
         Err(e) => {
             let finding = Finding::new(&rules::ARG_REDTEAM, "redteam-no-verdict")
                 .param("name", only.unwrap_or("*"))
-                .param("detail", e.to_string());
+                .because(foreign(e));
             Report {
                 exit_code: finding.effect.exit_code(),
                 cases: vec![],

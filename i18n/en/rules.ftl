@@ -206,11 +206,11 @@ rule-core-note-010-fix = Merge the base if this branch is behind, and restore a 
 
 rule-core-note-011-title = There is no baseline to compare with
 rule-core-note-011-why = Lost tests and new escapes go unseen until there is one.
-rule-core-note-011-fix = Run `rein escapes --update-baseline` on the base branch and merge the file on its own.
+rule-core-note-011-fix = Run `rein escapes --update-baseline` on the base branch and merge the file on its own. In the change that brings the first rein.toml, run it on that branch.
 
 rule-core-note-012-title = The baseline does not know some of the tests
 rule-core-note-012-why = If they disappear later, nothing will notice.
-rule-core-note-012-fix = Once this is merged, run `rein escapes --update-baseline` on the base branch.
+rule-core-note-012-fix = Once this is merged, run `rein escapes --update-baseline` on the base branch. In the change that brings the first rein.toml, run it on that branch.
 
 rule-core-note-013-title = The change edits what a baseline accepts
 rule-core-note-013-why = Later changes are compared with it, so what is dropped here is not missed any more.

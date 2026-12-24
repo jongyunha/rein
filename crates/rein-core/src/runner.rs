@@ -16,7 +16,7 @@ use crate::config::{
 };
 use crate::git::Git;
 use crate::junit::{TestCase, TestStatus, executed_count, parse_junit};
-use crate::outcome::{Finding, Location, Outcome, combine_all};
+use crate::outcome::{Detail, Finding, Location, Outcome, combine_all, foreign, in_check, why};
 use crate::process::{self, Exit, Spawn, resolve_program};
 use crate::redact::Redactor;
 use crate::rules;
@@ -190,7 +190,7 @@ pub fn run_check(decl: &CheckDecl, ctx: &CheckContext) -> CheckRun {
 
 /// Whether the placeholders and the result path of `decl` make sense, as far
 /// as that can be told without running it.
-pub(crate) fn check_templates(decl: &CheckDecl) -> Result<(), String> {
+pub(crate) fn check_templates(decl: &CheckDecl) -> Result<(), Detail> {
     // Only the shape matters, so any folder will do.
     let run_dir = Path::new("run");
     let vars = placeholders(&run_dir.join("checks").join("id"), &run_dir.join("changed"));
@@ -210,7 +210,7 @@ fn placeholders(out_dir: &Path, changed_manifest: &Path) -> BTreeMap<&'static st
     ])
 }
 
-fn expand_args(decl: &CheckDecl, vars: &BTreeMap<&str, String>) -> Result<Vec<String>, String> {
+fn expand_args(decl: &CheckDecl, vars: &BTreeMap<&str, String>) -> Result<Vec<String>, Detail> {
     let args = decl.args.iter().map(|a| expand(a, vars));
     args.collect::<Result<_, _>>().map_err(unknown_placeholder)
 }
@@ -221,8 +221,8 @@ pub(crate) fn reads_changed_files(decl: &CheckDecl) -> bool {
     decl.args.iter().any(is_used)
 }
 
-fn unknown_placeholder(name: String) -> String {
-    format!("unknown placeholder {{{name}}}")
+fn unknown_placeholder(name: String) -> Detail {
+    why("why-placeholder").with("name", format!("{{{name}}}"))
 }
 
 /// The folder and the program that `decl` would run with.
@@ -239,7 +239,7 @@ pub(crate) fn locate(
     if !cwd.is_dir() {
         let finding = Finding::new(&rules::RUN_TOOL_ERROR, "run-spawn-failed")
             .param("check", &decl.id)
-            .param("detail", format!("cwd does not exist: {dir}"));
+            .because(why("why-no-cwd").with("cwd", dir));
         return Err(finding);
     }
     let program = resolve_program(&decl.program, &cwd, path_env).ok_or_else(|| {
@@ -252,21 +252,18 @@ pub(crate) fn locate(
 
 /// Runs the check and fills `run`. An `Err` finding ends the check early.
 fn execute(decl: &CheckDecl, ctx: &CheckContext, run: &mut CheckRun) -> Result<(), Finding> {
-    let spawn_failed = |detail: String| {
+    let spawn_failed = |detail: Detail| {
         Finding::new(&rules::RUN_TOOL_ERROR, "run-spawn-failed")
             .param("check", &decl.id)
-            .param("detail", detail)
+            .because(detail)
     };
-    let invalid = |detail: String| {
-        Finding::new(&rules::CFG_INVALID, "cfg-invalid")
-            .param("detail", format!("check \"{}\": {detail}", decl.id))
-    };
+    let invalid = |detail: Detail| crate::config::invalid(in_check(&decl.id, detail));
 
     let (cwd, program) = locate(decl, ctx.git.root(), ctx.path_env.as_deref())?;
 
     let out_dir = ctx.run_dir.path.join("checks").join(safe_name(&decl.id));
     let junit_dir = out_dir.join("junit");
-    std::fs::create_dir_all(&junit_dir).map_err(|e| spawn_failed(e.to_string()))?;
+    std::fs::create_dir_all(&junit_dir).map_err(|e| spawn_failed(foreign(e)))?;
     let vars = placeholders(&out_dir, ctx.changed_manifest);
     let args = expand_args(decl, &vars).map_err(invalid)?;
     run.args = args.iter().map(|a| ctx.redactor.redact(a)).collect();
@@ -284,7 +281,7 @@ fn execute(decl: &CheckDecl, ctx: &CheckContext, run: &mut CheckRun) -> Result<(
             Finding::new(&rules::RUN_TOOL_ERROR, "run-stale-results-undeletable")
                 .param("check", &decl.id)
                 .param("path", shown(&path, ctx.git.root()))
-                .param("detail", detail)
+                .because(detail)
         })?;
     }
 
@@ -303,7 +300,7 @@ fn execute(decl: &CheckDecl, ctx: &CheckContext, run: &mut CheckRun) -> Result<(
     });
     run.stdout_log = redacted_file(&stdout, ctx);
     run.stderr_log = redacted_file(&stderr, ctx);
-    let result = spawned.map_err(|e| spawn_failed(e.to_string()))?;
+    let result = spawned.map_err(|e| spawn_failed(foreign(e)))?;
     run.duration_ms = result.elapsed.as_millis() as u64;
 
     let tool_error = |code: String| {
@@ -337,7 +334,7 @@ fn execute(decl: &CheckDecl, ctx: &CheckContext, run: &mut CheckRun) -> Result<(
 
     if let Some((format, path)) = &tests {
         let parse = match format {
-            TestFormat::Junit(_) => |bytes: &[u8]| parse_junit(bytes).map_err(|e| e.to_string()),
+            TestFormat::Junit(_) => |bytes: &[u8]| parse_junit(bytes).map_err(|e| e.0),
             TestFormat::Rein(_) => parse_test_results,
         };
         for tests in read_results(decl, ctx, path, run, parse)? {
@@ -443,17 +440,17 @@ fn read_results<T>(
     ctx: &CheckContext,
     results: &ResultPath,
     run: &mut CheckRun,
-    parse: impl Fn(&[u8]) -> Result<T, String>,
+    parse: impl Fn(&[u8]) -> Result<T, Detail>,
 ) -> Result<Vec<T>, Finding> {
-    let unreadable = |path: &Path, detail: String| {
+    let unreadable = |path: &Path, detail: Detail| {
         Finding::new(&rules::RUN_NO_RESULTS, "run-results-invalid")
             .param("check", &decl.id)
             .param("path", shown(path, ctx.git.root()))
-            .param("detail", detail)
+            .because(detail)
     };
     let files = results
         .matches()
-        .map_err(|(path, e)| unreadable(&path, e.to_string()))?;
+        .map_err(|(path, e)| unreadable(&path, foreign(e)))?;
     if files.is_empty() {
         return Err(Finding::new(&rules::RUN_NO_RESULTS, "run-results-missing")
             .param("check", &decl.id)
@@ -462,7 +459,7 @@ fn read_results<T>(
     let mut all = Vec::with_capacity(files.len());
     for file in &files {
         let parsed = std::fs::read(file)
-            .map_err(|e| e.to_string())
+            .map_err(foreign)
             .and_then(|bytes| parse(&bytes));
         // Reports kept in the run directory may be uploaded by CI.
         if file.starts_with(&ctx.run_dir.path) {
@@ -534,16 +531,14 @@ impl ResultPath {
         vars: &BTreeMap<&str, String>,
         run_dir: &Path,
         root: &Path,
-    ) -> Result<ResultPath, String> {
+    ) -> Result<ResultPath, Detail> {
         let is_glob = |s: &str| s.contains(['*', '?', '[']);
         let (dir, name) = match template.rfind(['/', '\\']) {
             Some(at) => (&template[..=at], &template[at + 1..]),
             None => ("", template),
         };
         if is_glob(dir) {
-            return Err(format!(
-                "results \"{template}\": a glob is allowed in the file name only"
-            ));
+            return Err(why("why-results-glob").with("path", template));
         }
         let expanded_dir = PathBuf::from(expand(dir, vars).map_err(unknown_placeholder)?);
         let expanded_name = expand(name, vars).map_err(unknown_placeholder)?;
@@ -553,17 +548,15 @@ impl ResultPath {
             Err(_) => stays_inside(&expanded_dir.to_string_lossy()),
         };
         if !inside || Path::new(&expanded_name).components().count() != 1 {
-            return Err(format!(
-                "results \"{template}\" must name a file inside the repository"
-            ));
+            return Err(why("why-results-outside").with("path", template));
         }
         if is_git_data(&expanded_dir.join(&expanded_name)) {
-            return Err(format!("results \"{template}\" must not point into .git"));
+            return Err(why("why-results-git").with("path", template));
         }
         let glob = is_glob(name)
             .then(|| Glob::new(&expanded_name).map(|g| g.compile_matcher()))
             .transpose()
-            .map_err(|e| format!("results \"{template}\": {e}"))?;
+            .map_err(|e| why("why-results").with("path", template).about(foreign(e)))?;
         Ok(ResultPath {
             dir: root.join(expanded_dir),
             name: expanded_name,
@@ -605,32 +598,31 @@ impl ResultPath {
 
     /// Deletes earlier results. Tracked files and git's own data are never
     /// results, whatever the declaration says.
-    fn clear(&self, git: &Git) -> Result<(), (PathBuf, String)> {
-        let files = self.matches().map_err(|(p, e)| (p, e.to_string()))?;
+    fn clear(&self, git: &Git) -> Result<(), (PathBuf, Detail)> {
+        let files = self.matches().map_err(|(p, e)| (p, foreign(e)))?;
         if files.is_empty() {
             return Ok(());
         }
         // The folder may be reached through a link.
-        let here = |e: std::io::Error| (self.dir.clone(), e.to_string());
+        let here = |e: std::io::Error| (self.dir.clone(), foreign(e));
         let root = git.root().canonicalize().map_err(here)?;
         let dir = self.dir.canonicalize().map_err(here)?;
         let inside = dir.strip_prefix(&root).ok();
         if is_git_data(inside.unwrap_or(&dir)) {
-            return Err((self.dir.clone(), "inside the git directory".into()));
+            return Err((self.dir.clone(), why("why-in-git")));
         }
         if let Some(dir) = inside {
             let names = files.iter().filter_map(|f| f.file_name());
             let relative: Vec<PathBuf> = names.map(|n| dir.join(n)).collect();
             let tracked = git
                 .first_tracked(&relative)
-                .map_err(|e| (self.dir.clone(), e.to_string()))?;
+                .map_err(|e| (self.dir.clone(), foreign(e)))?;
             if let Some(path) = tracked {
-                let detail = "tracked by git, not a result file".to_string();
-                return Err((path.to_fs_path(git.root()), detail));
+                return Err((path.to_fs_path(git.root()), why("why-tracked")));
             }
         }
         for path in files {
-            std::fs::remove_file(&path).map_err(|e| (path, e.to_string()))?;
+            std::fs::remove_file(&path).map_err(|e| (path, foreign(e)))?;
         }
         Ok(())
     }

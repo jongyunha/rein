@@ -117,8 +117,11 @@ note-tests-behind = 사람 리뷰 필요: base 브랜치의 기준선에는 있�
 note-check-gone = 사람 리뷰 필요: 기준선에 테스트 { $count }개가 있는데 rein.toml 에 그 테스트 검사가 없음: { $check }. 테스트가 사라져도 알 수 없음 → 검사를 되살리거나, 없앤 것이 맞으면 base 브랜치에서 `rein escapes --update-baseline` 을 실행할 것
 note-escape-source-gone = 사람 리뷰 필요: 기준선에 탈출구 { $count }개가 있는데 rein.toml 에 그 출처가 없음: { $source }. 새로 생겨도 알 수 없음 → 되살리거나, 없앤 것이 맞으면 base 브랜치에서 `rein escapes --update-baseline` 을 실행할 것
 note-no-baseline = 테스트 기준선이 없는 검사: { $check }. 테스트가 사라지거나 새로 건너뛰어도 알 수 없음(지금 건너뛴 테스트 { $skipped }개) → base 브랜치에서 `rein escapes --update-baseline` 을 실행하고 그 파일만 PR 로 낼 것
+note-no-baseline-yet = 테스트 기준선이 없는 검사: { $check }. 테스트가 사라지거나 새로 건너뛰어도 알 수 없음(지금 건너뛴 테스트 { $skipped }개) → 이 브랜치에서 `rein escapes --update-baseline` 을 실행하고 그 파일을 rein.toml 과 함께 커밋할 것
 note-no-escape-baseline = 탈출구 기준선이 없음: { $source }. 새로 생겨도 알 수 없음 → base 브랜치에서 `rein escapes --update-baseline` 을 실행하고 그 파일만 PR 로 낼 것
+note-no-escape-baseline-yet = 탈출구 기준선이 없음: { $source }. 새로 생겨도 알 수 없음 → 이 브랜치에서 `rein escapes --update-baseline` 을 실행하고 그 파일을 rein.toml 과 함께 커밋할 것
 note-baseline-old = 기준선에 없는 테스트 { $count }개, 검사 { $check }. 나중에 사라져도 알 수 없음 → 이 변경을 병합한 뒤 base 브랜치에서 `rein escapes --update-baseline` 을 실행하고 그 파일만 PR 로 낼 것
+note-baseline-old-yet = 기준선에 없는 테스트 { $count }개, 검사 { $check }. 나중에 사라져도 알 수 없음 → 이 브랜치에서 `rein escapes --update-baseline` 을 실행하고 그 파일을 rein.toml 과 함께 커밋할 것
 note-baseline-change = 사람 리뷰 필요: 기준선에서 빠진 테스트 { $dropped }개, 이전 기준선 없이 받아들인 건너뜀 { $skipped }개, 검사 { $check }:
     { $tests }
 note-escape-baseline-new = 사람 리뷰 필요: 처음 만든 기준선이 탈출구 { $count }개를 받아들임, 출처 { $source }:
@@ -249,6 +252,7 @@ baseline-updated-escapes = 탈출구 기준선, 출처 { $source }: 더한 것 {
 baseline-refused = 받아들이지 않은 건너뛴 테스트 { $count }개. `[[waiver]]` 가 있거나 다시 돌아야 함:
 baseline-refused-escapes = 받아들이지 않은 것 { $count }개. `[[waiver]]` 가 있거나 없어져야 함:
 baseline-next = 바뀐 파일만 PR 로 낼 것: { $paths }
+baseline-next-yet = 바뀐 파일을 rein.toml 과 함께 커밋할 것: { $paths }
 
 ## `rein rules`.
 
@@ -332,3 +336,114 @@ init-next = 다음: 이 파일들을 읽어 보고 함께 커밋할 것. 이 파
     첫 계약을 쓰는 법: https://github.com/jongyunha/rein/blob/main/docs/ko/contracts.md
 init-next-policy = 다음: 이 파일들을 읽어 보고, 정책만 먼저 따로 PR 로 병합할 것: { $paths }
 init-next-rest = rein.toml 이 이미 병합돼 있어 계약이 필요함 → `rein contract new server --chore` 로 만들고 `covers` 에 이 파일들을 적을 것: { $paths }
+
+# 무엇이 틀렸는지. 위의 글과 이 부분의 다른 글에서 $detail 자리에 들어간다.
+why-raw = { $text }
+why-named = { $name }: { $detail }
+why-line = { $line }행: { $detail }
+why-check = 검사 "{ $check }": { $detail }
+why-waiver = [[waiver]] { $number }번째: { $detail }
+why-pattern = 패턴 "{ $pattern }": { $detail }
+why-results = results "{ $path }": { $detail }
+why-version = rein = "{ $version }": { $detail }
+why-format = 형식이 다름. 필요한 형식: { $expected }, 적힌 형식: { $found }
+why-empty = 비어 있음
+why-list-empty = 비워 둘 수 없음: { $name }
+why-character = 쓸 수 없는 글자: `{ $character }`
+why-slashes = `/` 로 시작하거나 끝날 수 없고 `//` 도 쓸 수 없음
+why-dots = `.` 과 `..` 은 쓸 수 없음
+why-double-star = `**` 는 `/` 사이에 혼자 있어야 함
+why-white-space = 빈칸과 탭이 아닌 공백 문자가 있음
+why-segments = `/` 사이가 비었거나 `.` 또는 `..` 임
+why-matches-all = 빈 줄에도 맞아서 모든 줄에 맞는 패턴: `{ $pattern }`
+why-comment = 주석으로 읽을 수 없음: `{ $comment }`. `//` 처럼 줄 주석을 여는 글자(최대 { $max }자)나, `/*…*/` 처럼 블록 주석의 두 끝 사이에 `…` 를 넣은 것이어야 함
+why-check-twice = 검사 id 가 겹침: "{ $check }"
+why-check-id = 검사 id 는 <범위>:<이름> 꼴이어야 함(소문자, 숫자, '-'). 적힌 값: "{ $check }"
+why-program-empty = program 이 비어 있음
+why-cwd-outside = cwd 는 저장소 안의 상대 경로여야 함. 적힌 값: "{ $cwd }"
+why-no-cwd = cwd 에 적힌 폴더가 없음: { $cwd }
+why-rule-id = rule 은 AREA-KIND-001 꼴이어야 함. 적힌 값: "{ $rule }"
+why-placeholder = 모르는 자리표시자: { $name }
+why-test-needs-results = kind = "test" 에는 results = {"{"} junit = "..." {"}"} 또는 {"{"} test_results = "..." {"}"} 가 있어야 함
+why-sarif-needs-results = sarif 를 쓰려면 results = {"{"} sarif = "..." {"}"} 가 있어야 함
+why-results-need-sarif = results.sarif 를 쓰려면 sarif = {"{"} rule_prefix = "...", fail_on = ["error"] {"}"} 가 있어야 함
+why-results-both = results 에는 junit 과 test_results 중 하나만 적어야 함
+why-results-none = results 에는 junit, test_results, sarif 중 하나 이상을 적어야 함
+why-results-glob = 와일드카드는 파일 이름에만 쓸 수 있음. results 에 적힌 값: "{ $path }"
+why-results-outside = results 는 저장소 안의 파일이어야 함. 적힌 값: "{ $path }"
+why-results-git = results 는 .git 안을 가리킬 수 없음. 적힌 값: "{ $path }"
+why-exit-twice = 둘 이상의 목록에 있는 종료 코드: { $code }
+why-timeout = timeout 은 <숫자>s|m|h 꼴이고 24h 까지임. 적힌 값: "{ $timeout }"
+why-sarif-prefix = sarif.rule_prefix 는 대문자와 숫자여야 하고 CORE 와 REIN 은 쓸 수 없음. 적힌 값: "{ $prefix }"
+why-fail-on = sarif.fail_on 에는 note, warning, error 중 하나 이상을 적어야 함
+why-markers-no-files = [markers] test_files 에는 패턴을 하나 이상 적어야 함
+why-markers-nothing = [markers] 에는 assertion 과 skip 중 하나 이상이 있어야 함
+why-prefix-shape = [rules] prefix 는 대문자로 시작하는 대문자와 숫자 2~10자여야 함. 적힌 값: "{ $prefix }"
+why-prefix-core = [rules] prefix 에 "CORE" 는 쓸 수 없음. rein 자신의 규칙이 쓰는 이름임
+why-prefix-taken = [rules] prefix 가 다른 검사의 rule_prefix 와 같음: "{ $prefix }", 검사 "{ $check }"
+why-waiver-rule = 예외를 둘 수 없는 규칙: "{ $rule }". 둘 수 있는 규칙: { $known }
+why-waiver-other = { $rule } 예외에 적을 항목: { $name }. 적을 수 없는 항목: { $other }
+why-waiver-no-check = check 를 적지 않는 규칙: { $rule }
+why-waiver-sarif = results.sarif 가 있는 검사로 선언돼 있지 않음: "{ $check }"
+why-waiver-test = kind = "test" 인 검사로 선언돼 있지 않음: "{ $check }"
+why-waiver-names = 하나 이상 적어야 하고 빈 값은 쓸 수 없음: { $name }
+why-waiver-quotes = rein 이 보여 준 그대로 작은따옴표 안에 적어야 함: { $name }. 이름 안의 줄바꿈은 \n 으로 나옴
+why-waiver-id = rein 이 보여 준 ID 전체({ $shape })를 적어야 하고 패턴은 쓸 수 없음. 적힌 값: "{ $id }"
+why-expires = expires 는 2027-01-31 같은 날짜여야 함. 적힌 값: "{ $date }"
+why-run-and-skipped = 돌린 테스트와 건너뛴 테스트 양쪽에 있음: `{ $test }`, 검사 `{ $check }`
+why-not-an-escape = rein 이 보여 주는 탈출구의 꼴이 아님: `{ $escape }`
+why-test-without-name = 이름 없는 테스트가 있음. suite: "{ $suite }"
+why-sarif-version = SARIF 버전이 다름. 필요한 버전: { $expected }, 적힌 버전: { $found }
+why-sarif-no-runs = runs 가 비어 있어 분석한 것이 없음
+why-sarif-failed = 도구가 실패했다고 적음(executionSuccessful = false)
+why-sarif-tool-error = 도구가 자기 오류를 적어서 빠진 결과가 있을 수 있음
+why-sarif-external = 결과가 다른 파일에 있고, rein 은 그런 파일을 읽지 않음
+why-sarif-no-results = results 가 없는 run 이 있어 분석이 끝나지 않은 것임
+why-sarif-no-rule = 규칙 이름이 없는 결과가 있음
+why-junit-doctype = DOCTYPE 은 쓸 수 없음
+why-junit-unclosed = 요소가 다 닫히기 전에 파일이 끝남
+why-junit-end-tag = 열리지 않은 요소를 닫음
+why-junit-no-suite = testsuites 도 testsuite 도 없음
+why-junit-two-roots = 최상위 요소가 둘 이상임
+why-junit-root = 최상위 요소가 테스트 모음이 아님: { $name }
+why-junit-no-name = 이름 없는 testcase 가 있음
+why-junit-counts = 실패 수는 있는데 실패한 테스트가 적혀 있지 않음. suite: "{ $suite }"
+why-junit-text = 최상위 요소 밖에 글이 있음
+why-codeowners-size = 3 MB 이상이라 GitHub 이 읽지 않음
+why-owner = @user, @org/team, 이메일 중 어느 것도 아님: "{ $owner }"
+why-contract-id = 폴더 이름은 a-z, 0-9, `-` 1~64자이고 `-` 로 시작할 수 없음. 지금 이름: "{ $name }"
+why-covers-empty = covers 에는 패턴을 하나 이상 적어야 함
+why-spec-empty = spec.md: 제목 아래에 무엇을 바꾸는지 적어야 함
+why-no-criterion = feature 에는 [[criterion]] 이 하나 이상 있어야 함
+why-criterion-id = 기준 id 는 AC-001 꼴이어야 함. 적힌 값: "{ $criterion }"
+why-criterion-text = text 가 비어 있는 기준: { $criterion }
+why-criterion-twice = 두 번 쓴 기준 id: "{ $criterion }" (대소문자, `-` 와 `_` 는 구별하지 않음)
+why-not-a-contract = acceptance.toml 과 spec.md 가 있는 계약 폴더가 아님
+why-missing = 파일이 없거나 git 이 무시함
+why-link = 심볼릭 링크임
+why-never-closed = 여기서 시작한 것이 닫히지 않음
+why-closed-by-list = 여기서 시작한 것이 목록의 항목 안에 있는데 그 항목이 { $end }행에서 끝남. 그 전에 닫거나 그 줄을 들여 쓸 것
+why-underlined = 이 규칙은 이렇게 적을 것: "## { $heading }"
+why-repo-rule-id = 규칙 ID 는 { $example } 꼴이어야 함. 적힌 값: "{ $id }"
+why-no-title = ID 뒤에 제목이 없음: { $id }
+why-unknown-field = 모르는 항목: "{ $name }", 규칙 { $id }. 쓸 수 있는 항목: { $known }
+why-field-twice = 두 번 적은 항목: "{ $name }", 규칙 { $id }
+why-field-missing = 빠진 항목: `- { $name }: ...`, 규칙 { $id }
+why-rule-twice = 이미 있는 규칙: { $id }, { $first }행
+why-not-a-file = 보통 파일이 아님
+why-not-a-folder = 폴더가 아님: { $path }
+why-not-checked-out = sparse checkout 에서 빠져 있음
+why-ignored = git 이 무시함
+why-in-git = git 폴더 안에 있음
+why-tracked = git 이 추적하므로 결과 파일이 아님
+why-no-file = 파일이 없음: { $path }
+why-case-link = 링크이거나 서브모듈임: { $path }
+why-case-no-folder = `repo` 에 적힌 폴더가 마지막 커밋에 없음: { $path }
+why-case-exit = `exit` 는 1, 2, 3 중 하나여야 함. 사례는 막혀야 하기 때문임
+why-case-rules = `rules` 에는 막는 규칙을 적어야 함
+why-case-spelling = 이렇게 적을 것: { $id }. 적힌 값: { $written }
+why-case-note = 고지라서 아무것도 막지 않는 규칙: { $id }
+why-case-contract = `contract` 가 계약 ID 가 아님
+why-case-repo = `repo` 는 fixtures/small 같은 이 저장소의 폴더여야 함
+why-no-such-rule = 없는 규칙: { $id }
+why-not-a-rule-id = 규칙 ID 가 아님: "{ $id }"

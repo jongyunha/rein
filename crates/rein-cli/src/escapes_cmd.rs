@@ -23,9 +23,9 @@ pub(crate) fn show(base: Option<&str>, format: Format, cat: &Catalog) -> i32 {
 
 pub(crate) fn update(req: &VerifyRequest, format: Format, cat: &Catalog) -> i32 {
     finish(match update_baseline(req) {
-        Ok(updates) => Ok(match format {
-            Format::Human => render_updates(&updates, cat),
-            Format::Json => pretty(serde_json::to_string_pretty(&updates)),
+        Ok(update) => Ok(match format {
+            Format::Human => render_updates(&update, cat),
+            Format::Json => pretty(serde_json::to_string_pretty(&update.sources)),
         }),
         Err(findings) => Err(findings.iter().map(|f| render_error(f, cat)).collect()),
     })

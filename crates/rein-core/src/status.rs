@@ -9,7 +9,7 @@ use crate::contract::{CONTRACTS_DIR, VerifyBy, normalize_id};
 use crate::criteria::CriterionStatus;
 use crate::git::Git;
 use crate::link::{LinkRequest, link_contracts};
-use crate::outcome::{Finding, Outcome};
+use crate::outcome::{Finding, Outcome, named};
 use crate::ownership::ownership_findings;
 use crate::policy::{Policy, PolicyRequest, load_policy};
 use crate::redact::Redactor;
@@ -84,14 +84,14 @@ impl Current {
         let policy = policy.map_err(|finding| {
             let mut causes = findings.iter().filter(|f| f.effect == Outcome::Error);
             let named = causes.find_map(|f| {
-                let detail = f.params.get("detail")?;
+                let detail = f.detail.clone()?;
                 Some(match f.params.get("file") {
-                    Some(file) => format!("{file}: {detail}"),
-                    None => detail.clone(),
+                    Some(file) => named(file, detail),
+                    None => detail,
                 })
             });
             match named {
-                Some(cause) => finding.raw(cause),
+                Some(cause) => finding.because(cause),
                 None => finding,
             }
         })?;

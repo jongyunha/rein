@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::contract::{CONTRACTS_DIR, Contract, ContractKind, ContractStatus, is_contract_id};
 use crate::git::{Change, Git, GitError, RepoPath};
-use crate::outcome::{Finding, listed};
+use crate::outcome::{Detail, Finding, foreign, listed, named, why};
 use crate::policy::is_policy_file;
 use crate::rules;
 
@@ -140,7 +140,7 @@ pub fn link_contracts(req: &LinkRequest) -> Result<Links, Finding> {
 struct BaseContracts {
     files: Vec<RepoPath>,
     /// Every folder below `contracts/`; the error says why it is unusable.
-    contracts: BTreeMap<String, Result<Contract, String>>,
+    contracts: BTreeMap<String, Result<Contract, Detail>>,
 }
 
 impl BaseContracts {
@@ -160,8 +160,7 @@ impl BaseContracts {
                 }
                 readable.push(id);
             } else {
-                let detail = format!("not a contract folder with {ACCEPTANCE} and {SPEC}");
-                contracts.insert(id, Err(detail));
+                contracts.insert(id, Err(why("why-not-a-contract")));
             }
         }
         let contents = git.read_files(base_sha, &wanted)?;
@@ -191,7 +190,7 @@ fn read_from_worktree(
     root: &Path,
     id: &str,
     files: &BTreeSet<&RepoPath>,
-) -> Option<Result<Contract, String>> {
+) -> Option<Result<Contract, Detail>> {
     let on_disk = |p: &RepoPath| p.to_fs_path(root).symlink_metadata().is_ok();
     if !files.iter().any(|p| on_disk(p)) {
         return None;
@@ -200,13 +199,13 @@ fn read_from_worktree(
         let path = format!("{CONTRACTS_DIR}/{id}/{name}");
         let known = files.iter().any(|p| p.as_bytes() == path.as_bytes());
         let path = root.join(path);
-        let missing = || format!("{name} is missing or ignored by git");
+        let missing = || named(name, why("why-missing"));
         match path.symlink_metadata() {
             _ if !known => Err(missing()),
-            Ok(meta) if meta.is_symlink() => Err(format!("{name} is a symbolic link")),
-            Ok(_) => std::fs::read(&path).map_err(|e| format!("{name}: {e}")),
+            Ok(meta) if meta.is_symlink() => Err(named(name, why("why-link"))),
+            Ok(_) => std::fs::read(&path).map_err(|e| named(name, foreign(e))),
             Err(e) if e.kind() == ErrorKind::NotFound => Err(missing()),
-            Err(e) => Err(format!("{name}: {e}")),
+            Err(e) => Err(named(name, foreign(e))),
         }
     };
     let parsed = read(ACCEPTANCE).and_then(|acceptance| {
@@ -238,11 +237,11 @@ impl Linker {
             .or_insert(LinkedContract { contract, link });
     }
 
-    fn invalid(&mut self, id: &str, detail: &str) {
+    fn invalid(&mut self, id: &str, detail: &Detail) {
         if self.invalid.insert(id.to_string()) {
             let finding = Finding::new(&rules::CON_INVALID, "con-invalid")
                 .param("contract", id)
-                .param("detail", detail);
+                .because(detail.clone());
             self.findings.push(finding);
         }
     }

@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use crate::baseline::SEPARATOR;
 use crate::escape_baseline::is_escape_id;
 use crate::markers::{Comment, LinePattern, Markers};
-use crate::outcome::Finding;
+use crate::outcome::{Detail, Finding, foreign, in_check, named, why};
 use crate::pattern::PathPattern;
 use crate::rules::{self, RuleDef};
 use crate::runner::check_templates;
@@ -332,20 +332,25 @@ static LANG_LINE: LazyLock<Regex> =
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(600);
 const MAX_TIMEOUT: Duration = Duration::from_secs(24 * 3600);
 
-pub(crate) fn invalid(detail: impl Into<String>) -> Finding {
-    Finding::new(&rules::CFG_INVALID, "cfg-invalid").param("detail", detail)
+pub(crate) fn invalid(detail: Detail) -> Finding {
+    Finding::new(&rules::CFG_INVALID, "cfg-invalid").because(detail)
 }
 
 impl Config {
     pub fn from_toml_str(s: &str) -> Result<Config, Finding> {
-        let raw: RawConfig = toml::from_str(s).map_err(|e| invalid(e.to_string().trim()))?;
-        let rein = VersionReq::parse(raw.rein.trim())
-            .map_err(|e| invalid(format!("rein = \"{}\": {e}", raw.rein)))?;
+        let raw: RawConfig = toml::from_str(s).map_err(|e| invalid(foreign(e)))?;
+        let rein = VersionReq::parse(raw.rein.trim()).map_err(|e| {
+            invalid(
+                why("why-version")
+                    .with("version", &raw.rein)
+                    .about(foreign(e)),
+            )
+        })?;
         let mut checks: Vec<CheckDecl> = Vec::with_capacity(raw.checks.len());
         for c in raw.checks {
             let check = validate_check(c)?;
             if checks.iter().any(|other| other.id == check.id) {
-                return Err(invalid(format!("duplicate check id \"{}\"", check.id)));
+                return Err(invalid(why("why-check-twice").with("check", &check.id)));
             }
             checks.push(check);
         }
@@ -353,21 +358,21 @@ impl Config {
         let human = human
             .map(|text| PathPattern::parse(text))
             .collect::<Result<_, _>>()
-            .map_err(|e| invalid(format!("[ownership] human: {e}")))?;
+            .map_err(|e| invalid(named("[ownership] human", e)))?;
         let waivers = raw.waivers.into_iter().enumerate();
         let waivers = waivers
             .map(|(i, waiver)| {
                 validate_waiver(waiver, &checks)
-                    .map_err(|e| invalid(format!("[[waiver]] {}: {e}", i + 1)))
+                    .map_err(|e| invalid(why("why-waiver").with("number", i + 1).about(e)))
             })
             .collect::<Result<_, _>>()?;
         let markers = raw.markers.map(validate_markers).transpose();
-        let markers = markers.map_err(|e| invalid(format!("[markers] {e}")))?;
+        let markers = markers.map_err(invalid)?;
         let rules_prefix = raw
             .rules
             .map(|rules| validate_prefix(rules.prefix, &checks));
         let rules_prefix = rules_prefix.transpose();
-        let rules_prefix = rules_prefix.map_err(|e| invalid(format!("[rules] prefix {e}")))?;
+        let rules_prefix = rules_prefix.map_err(invalid)?;
         Ok(Config {
             rein,
             rein_raw: raw.rein,
@@ -406,21 +411,18 @@ impl Config {
 }
 
 /// An ID must say who made the rule.
-fn validate_prefix(prefix: String, checks: &[CheckDecl]) -> Result<String, String> {
+fn validate_prefix(prefix: String, checks: &[CheckDecl]) -> Result<String, Detail> {
     if !REPO_PREFIX.is_match(&prefix) {
-        return Err(format!(
-            "\"{prefix}\" must be 2 to 10 uppercase letters and digits, starting with a letter"
-        ));
+        return Err(why("why-prefix-shape").with("prefix", prefix));
     }
     if prefix == "CORE" {
-        return Err("\"CORE\" is for the rules of rein itself".into());
+        return Err(why("why-prefix-core"));
     }
     let is_taken = |c: &&CheckDecl| c.sarif.as_ref().is_some_and(|s| s.rule_prefix == prefix);
     match checks.iter().find(is_taken) {
-        Some(check) => Err(format!(
-            "\"{prefix}\" is the rule_prefix of check \"{}\" already",
-            check.id
-        )),
+        Some(check) => Err(why("why-prefix-taken")
+            .with("prefix", prefix)
+            .with("check", &check.id)),
         None => Ok(prefix),
     }
 }
@@ -428,42 +430,32 @@ fn validate_prefix(prefix: String, checks: &[CheckDecl]) -> Result<String, Strin
 fn validate_check(c: RawCheck) -> Result<CheckDecl, Finding> {
     let id = c.id;
     if !CHECK_ID.is_match(&id) {
-        return Err(invalid(format!(
-            "check id \"{id}\" must look like <scope>:<name> (lowercase letters, digits, '-')"
-        )));
+        return Err(invalid(why("why-check-id").with("check", id)));
     }
-    let ctx = |msg: String| invalid(format!("check \"{id}\": {msg}"));
+    let ctx = |detail: Detail| invalid(in_check(&id, detail));
     if is_blank(&c.program) {
-        return Err(ctx("program is empty".into()));
+        return Err(ctx(why("why-program-empty")));
     }
     if let Some(cwd) = &c.cwd
         && !stays_inside(cwd)
     {
-        return Err(ctx(format!(
-            "cwd \"{cwd}\" must be a relative path inside the repository"
-        )));
+        return Err(ctx(why("why-cwd-outside").with("cwd", cwd)));
     }
     if let Some(rule) = &c.rule
         && !RULE_ID.is_match(rule)
     {
-        return Err(ctx(format!("rule \"{rule}\" must look like AREA-KIND-001")));
+        return Err(ctx(why("why-rule-id").with("rule", rule)));
     }
     let results = c.results.map(validate_results).transpose().map_err(ctx)?;
     if c.kind == CheckKind::Test && results.as_ref().is_none_or(|r| r.tests.is_none()) {
-        return Err(ctx(
-            "kind = \"test\" requires results = { junit = \"...\" } or { test_results = \"...\" }"
-                .into(),
-        ));
+        return Err(ctx(why("why-test-needs-results")));
     }
     let writes_sarif = results.as_ref().is_some_and(|r| r.sarif.is_some());
     match &c.sarif {
         Some(rules) if writes_sarif => validate_sarif(rules).map_err(ctx)?,
-        Some(_) => return Err(ctx("sarif needs results = { sarif = \"...\" }".into())),
+        Some(_) => return Err(ctx(why("why-sarif-needs-results"))),
         None if writes_sarif => {
-            return Err(ctx(
-                "results.sarif needs sarif = { rule_prefix = \"...\", fail_on = [\"error\"] }"
-                    .into(),
-            ));
+            return Err(ctx(why("why-results-need-sarif")));
         }
         None => {}
     }
@@ -471,14 +463,12 @@ fn validate_check(c: RawCheck) -> Result<CheckDecl, Finding> {
         None => ExitMap::default(),
         Some(map) => {
             if map.pass.is_empty() {
-                return Err(ctx("exit.pass must not be empty".into()));
+                return Err(ctx(why("why-list-empty").with("name", "exit.pass")));
             }
             let mut seen = BTreeSet::new();
             for code in map.pass.iter().chain(&map.fail).chain(&map.error) {
                 if !seen.insert(*code) {
-                    return Err(ctx(format!(
-                        "exit code {code} appears in more than one list"
-                    )));
+                    return Err(ctx(why("why-exit-twice").with("code", code)));
                 }
             }
             map
@@ -486,15 +476,11 @@ fn validate_check(c: RawCheck) -> Result<CheckDecl, Finding> {
     };
     let timeout = match &c.timeout {
         None => DEFAULT_TIMEOUT,
-        Some(t) => parse_timeout(t).ok_or_else(|| {
-            ctx(format!(
-                "timeout \"{t}\" must be <number>s|m|h, at most 24h"
-            ))
-        })?,
+        Some(t) => parse_timeout(t).ok_or_else(|| ctx(why("why-timeout").with("timeout", t)))?,
     };
     let profile = match c.profile {
         None => vec![Profile::Fast, Profile::Full],
-        Some(p) if p.is_empty() => return Err(ctx("profile must not be empty".into())),
+        Some(p) if p.is_empty() => return Err(ctx(why("why-list-empty").with("name", "profile"))),
         Some(p) => p,
     };
     let decl = CheckDecl {
@@ -513,20 +499,20 @@ fn validate_check(c: RawCheck) -> Result<CheckDecl, Finding> {
     };
     check_templates(&decl).map_err(ctx)?;
     for text in &decl.when_changed {
-        PathPattern::parse(text).map_err(|e| ctx(format!("when_changed: {e}")))?;
+        PathPattern::parse(text).map_err(|e| ctx(named("when_changed", e)))?;
     }
     Ok(decl)
 }
 
-fn validate_results(raw: RawResults) -> Result<Results, String> {
+fn validate_results(raw: RawResults) -> Result<Results, Detail> {
     let tests = match (raw.junit, raw.test_results) {
         (Some(_), Some(_)) => {
-            return Err("results names junit or test_results, not both".to_string());
+            return Err(why("why-results-both"));
         }
         (Some(path), None) => Some(TestFormat::Junit(path)),
         (None, Some(path)) => Some(TestFormat::Rein(path)),
         (None, None) if raw.sarif.is_none() => {
-            return Err("results names at least one of junit, test_results, sarif".to_string());
+            return Err(why("why-results-none"));
         }
         (None, None) => None,
     };
@@ -536,34 +522,32 @@ fn validate_results(raw: RawResults) -> Result<Results, String> {
     })
 }
 
-fn validate_sarif(rules: &SarifRules) -> Result<(), String> {
+fn validate_sarif(rules: &SarifRules) -> Result<(), Detail> {
     let prefix = rules.rule_prefix.as_str();
     if !RULE_PREFIX.is_match(prefix) || ["CORE", "REIN"].contains(&prefix) {
-        return Err(format!(
-            "sarif.rule_prefix \"{prefix}\" must be capital letters and digits, and not CORE or REIN"
-        ));
+        return Err(why("why-sarif-prefix").with("prefix", prefix));
     }
     if rules.fail_on.is_empty() || rules.fail_on.contains(&Level::None) {
-        return Err("sarif.fail_on must name at least one of note, warning, error".to_string());
+        return Err(why("why-fail-on"));
     }
     Ok(())
 }
 
-fn validate_markers(raw: RawMarkers) -> Result<Markers, String> {
+fn validate_markers(raw: RawMarkers) -> Result<Markers, Detail> {
     fn each<T>(
         name: &str,
         texts: &[String],
-        parse: impl Fn(&str) -> Result<T, String>,
-    ) -> Result<Vec<T>, String> {
+        parse: impl Fn(&str) -> Result<T, Detail>,
+    ) -> Result<Vec<T>, Detail> {
         let parsed = texts.iter().map(|text| parse(text));
-        let parsed: Result<Vec<T>, String> = parsed.collect();
-        parsed.map_err(|e| format!("{name}: {e}"))
+        let parsed: Result<Vec<T>, Detail> = parsed.collect();
+        parsed.map_err(|e| named(&format!("[markers] {name}"), e))
     }
     if raw.test_files.is_empty() {
-        return Err("test_files must name at least one pattern".to_string());
+        return Err(why("why-markers-no-files"));
     }
     if raw.assertion.is_empty() && raw.skip.is_empty() {
-        return Err("needs assertion, skip or both".to_string());
+        return Err(why("why-markers-nothing"));
     }
     Ok(Markers {
         test_files: each("test_files", &raw.test_files, PathPattern::parse)?,
@@ -573,10 +557,11 @@ fn validate_markers(raw: RawMarkers) -> Result<Markers, String> {
     })
 }
 
-fn validate_waiver(w: RawWaiver, checks: &[CheckDecl]) -> Result<Waiver, String> {
+fn validate_waiver(w: RawWaiver, checks: &[CheckDecl]) -> Result<Waiver, Detail> {
     if !WAIVABLE.contains(&w.rule.as_str()) {
-        let known = WAIVABLE.join(" or ");
-        return Err(format!("rule \"{}\" must be {known}", w.rule));
+        return Err(why("why-waiver-rule")
+            .with("rule", &w.rule)
+            .with("known", WAIVABLE.join(", ")));
     }
     let is_escape = [rules::ESC_SUPPRESSED.id, rules::ESC_SKIP_MARKER.id].contains(&&*w.rule);
     let (named, name, other) = if is_escape {
@@ -585,7 +570,10 @@ fn validate_waiver(w: RawWaiver, checks: &[CheckDecl]) -> Result<Waiver, String>
         (&w.tests, "tests", ("escapes", &w.escapes))
     };
     if let (other, Some(_)) = other {
-        return Err(format!("{} takes {name}, not {other}", w.rule));
+        return Err(why("why-waiver-other")
+            .with("rule", &w.rule)
+            .with("name", name)
+            .with("other", other));
     }
     let declared = |fits: &dyn Fn(&CheckDecl) -> bool| {
         let id = w.check.as_deref();
@@ -594,30 +582,21 @@ fn validate_waiver(w: RawWaiver, checks: &[CheckDecl]) -> Result<Waiver, String>
     let check = w.check.as_deref().unwrap_or_default();
     if w.rule == rules::ESC_SKIP_MARKER.id {
         if w.check.is_some() {
-            return Err(format!("{} takes no check", w.rule));
+            return Err(why("why-waiver-no-check").with("rule", &w.rule));
         }
     } else if is_escape {
         if !declared(&|c| c.sarif.is_some()) {
-            return Err(format!(
-                "check \"{check}\" is not a declared check with results.sarif"
-            ));
+            return Err(why("why-waiver-sarif").with("check", check));
         }
     } else if !declared(&|c| c.kind == CheckKind::Test) {
-        return Err(format!(
-            "check \"{check}\" is not a declared check of kind = \"test\""
-        ));
+        return Err(why("why-waiver-test").with("check", check));
     }
     let ids = named.iter().flatten();
     if ids.clone().next().is_none() || ids.clone().any(|id| is_blank(id)) {
-        return Err(format!(
-            "{name} must name at least one, and none may be empty"
-        ));
+        return Err(why("why-waiver-names").with("name", name));
     }
     if ids.clone().any(|id| id.contains(is_hidden)) {
-        return Err(format!(
-            "{name} must be written the way rein prints them, in single quotes: \
-             a line break in a name is printed as \\n"
-        ));
+        return Err(why("why-waiver-quotes").with("name", name));
     }
     let (shape, is_id): (_, fn(&str) -> bool) = if is_escape {
         ("path :: rule hash", is_escape_id)
@@ -625,20 +604,17 @@ fn validate_waiver(w: RawWaiver, checks: &[CheckDecl]) -> Result<Waiver, String>
         ("suite :: name", |id| id.contains(SEPARATOR))
     };
     if let Some(id) = ids.clone().find(|id| !is_id(id)) {
-        return Err(format!(
-            "\"{id}\" must be a full ID as rein prints it, {shape}; there are no patterns"
-        ));
+        return Err(why("why-waiver-id").with("id", id).with("shape", shape));
     }
     for (name, value) in [("reason", &w.reason), ("approved_by", &w.approved_by)] {
         if is_blank(value) {
-            return Err(format!("{name} must not be empty"));
+            return Err(why("why-list-empty").with("name", name));
         }
     }
     let expires = w.expires.parse::<Date>().ok();
     // The parser accepts more than one way to write a date.
     let expires = expires.filter(|date| date.to_string() == w.expires);
-    let expires = expires
-        .ok_or_else(|| format!("expires \"{}\" must be a date like 2027-01-31", w.expires))?;
+    let expires = expires.ok_or_else(|| why("why-expires").with("date", &w.expires))?;
     Ok(Waiver {
         rule: w.rule,
         check: w.check,
@@ -768,14 +744,14 @@ mod tests {
     fn ownership_patterns_are_checked() {
         let err = parse("[ownership]\nhuman = [\"a\", \"!a\"]\n").unwrap_err();
         assert_eq!(err.message_key, "cfg-invalid");
-        assert!(err.params["detail"].contains("!a"), "{:?}", err.params);
+        assert!(err.why().contains("!a"), "{:?}", err.params);
     }
 
     #[test]
     fn unknown_ownership_and_enforce_keys_are_rejected() {
         for (table, key) in [("ownership", "agent"), ("enforce", "client")] {
             let err = parse(&format!("[{table}]\n{key} = true\n")).unwrap_err();
-            assert!(err.params["detail"].contains(key), "{:?}", err.params);
+            assert!(err.why().contains(key), "{:?}", err.params);
         }
     }
 
@@ -783,7 +759,7 @@ mod tests {
     fn rejects_unknown_keys() {
         let err = parse(&format!("{ONE}shell = \"x\"\n")).unwrap_err();
         assert_eq!(err.message_key, "cfg-invalid");
-        assert!(err.params["detail"].contains("shell"), "{:?}", err.params);
+        assert!(err.why().contains("shell"), "{:?}", err.params);
         assert!(parse("surprise = 1\n").is_err());
     }
 
@@ -823,14 +799,18 @@ mod tests {
         assert_eq!(rein.tests, Some(TestFormat::Rein("r.json".into())));
         assert_eq!(rein.sarif.as_deref(), Some("s.json"));
         for (kind, results, part) in [
-            ("test", "junit = \"a\", test_results = \"b\"", "not both"),
-            ("lint", "", "at least one"),
-            ("test", "sarif = \"s.json\"", "kind = \"test\""),
+            (
+                "test",
+                "junit = \"a\", test_results = \"b\"",
+                "why-results-both",
+            ),
+            ("lint", "", "why-results-none"),
+            ("test", "sarif = \"s.json\"", "why-test-needs-results"),
             ("lint", "sarif = \"/abs/s.json\"", "/abs/s.json"),
             ("test", "test_results = \"{nope}/r.json\"", "{nope}"),
         ] {
             let finding = with(kind, results).expect_err(results);
-            let detail = &finding.params["detail"];
+            let detail = &finding.why();
             assert!(detail.contains(part), "{detail}");
         }
     }
@@ -914,13 +894,13 @@ mod tests {
                 "results = { junit = \"{out_dir}/../../../r.xml\" }",
                 "r.xml",
             ),
-            ("results = { junit = \"*/r.xml\" }", "glob"),
+            ("results = { junit = \"*/r.xml\" }", "why-results-glob"),
             ("results = { junit = \".git/r.xml\" }", ".git"),
             ("when_changed = [\"!a\"]", "when_changed"),
         ] {
             let err = parse(&format!("{ONE}{body}\n")).expect_err(body);
             assert_eq!(err.message_key, "cfg-invalid");
-            let detail = &err.params["detail"];
+            let detail = &err.why();
             assert!(detail.contains("api:test"), "{detail}");
             assert!(detail.contains(part), "{detail}");
         }
@@ -1036,7 +1016,11 @@ comment = ["//", "/*…*/"]
             assert_eq!(finding.message_key, "cfg-invalid", "{to}");
         }
         let finding = with("/*…*/", "/**/").unwrap_err();
-        assert!(finding.params["detail"].starts_with("[markers] comment"));
+        assert!(
+            finding
+                .why()
+                .starts_with("why-named name=[markers] comment: ")
+        );
     }
 
     #[test]
@@ -1069,7 +1053,11 @@ comment = ["//", "/*…*/"]
             assert_eq!(finding.message_key, "cfg-invalid", "{text}");
         }
         let finding = parse(&WAIVER.replace("needs a license server", "")).unwrap_err();
-        assert!(finding.params["detail"].starts_with("[[waiver]] 1: reason"));
+        assert!(
+            finding
+                .why()
+                .starts_with("why-waiver number=1: why-list-empty name=reason")
+        );
     }
 
     const ESCAPE_WAIVER: &str = r#"
@@ -1128,8 +1116,11 @@ approved_by = "lead"
             let broken = text.replace(from, to);
             assert_ne!(broken, text, "{from}");
             let finding = parse(&broken).expect_err(&broken);
-            let detail = &finding.params["detail"];
-            assert!(detail.starts_with("[[waiver]] 1: "), "{detail}\n{broken}");
+            let detail = &finding.why();
+            assert!(
+                detail.starts_with("why-waiver number=1: "),
+                "{detail}\n{broken}"
+            );
         }
     }
 
@@ -1140,7 +1131,7 @@ approved_by = "lead"
         let waiver = with(r"'login :: a\nb'").unwrap().waivers.remove(0);
         assert_eq!(waiver.tests, [r"login :: a\nb"]);
         let finding = with(r#""login :: a\nb""#).unwrap_err();
-        assert!(finding.params["detail"].contains("single quotes"));
+        assert!(finding.why().contains("why-waiver-quotes"));
     }
 
     #[test]
@@ -1185,7 +1176,7 @@ approved_by = "lead"
                     results = { sarif = \"{out_dir}/x\" }\n\
                     sarif = { rule_prefix = \"RUFF\", fail_on = [\"error\"] }\n";
         let taken = toml("RUFF") + lint;
-        let detail = &Config::from_toml_str(&taken).unwrap_err().params["detail"];
+        let detail = &Config::from_toml_str(&taken).unwrap_err().why();
         assert!(detail.contains("RUFF"), "{detail}");
         assert!(Config::from_toml_str(&(toml("APP") + lint)).is_ok());
         assert!(Config::from_toml_str("rein = \"=0.1.0\"\n[rules]\n").is_err());

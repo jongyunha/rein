@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
+use crate::outcome::{Detail, foreign, named, why};
 use crate::pattern::PathPattern;
 use crate::text::is_blank;
 
@@ -94,26 +95,24 @@ pub fn normalize_id(s: &str) -> String {
 
 impl Contract {
     /// `id` is the folder name. The error says what is wrong, for people.
-    pub fn parse(id: &str, acceptance: &[u8], spec: &[u8]) -> Result<Contract, String> {
+    pub fn parse(id: &str, acceptance: &[u8], spec: &[u8]) -> Result<Contract, Detail> {
         if !is_contract_id(id) {
-            return Err(format!(
-                "folder name \"{id}\" must be 1-64 of a-z, 0-9 and `-`, not starting with `-`"
-            ));
+            return Err(why("why-contract-id").with("name", id));
         }
-        let in_acceptance = |e: String| format!("acceptance.toml: {}", e.trim_end());
-        let text = std::str::from_utf8(acceptance).map_err(|e| in_acceptance(e.to_string()))?;
-        let raw: Acceptance = toml::from_str(text).map_err(|e| in_acceptance(e.to_string()))?;
+        let in_acceptance = |e: Detail| named("acceptance.toml", e);
+        let text = std::str::from_utf8(acceptance).map_err(|e| in_acceptance(foreign(e)))?;
+        let raw: Acceptance = toml::from_str(text).map_err(|e| in_acceptance(foreign(e)))?;
         if raw.covers.is_empty() {
-            return Err(in_acceptance("covers needs at least one pattern".into()));
+            return Err(in_acceptance(why("why-covers-empty")));
         }
         let covers = raw.covers.iter().map(|p| PathPattern::parse(p));
         let covers = covers
             .collect::<Result<_, _>>()
-            .map_err(|e| in_acceptance(format!("covers: {e}")))?;
+            .map_err(|e| in_acceptance(named("covers", e)))?;
         check_criteria(raw.kind, &raw.criterion).map_err(in_acceptance)?;
-        let spec = std::str::from_utf8(spec).map_err(|e| format!("spec.md: {e}"))?;
+        let spec = std::str::from_utf8(spec).map_err(|e| named("spec.md", foreign(e)))?;
         if !has_words(spec) {
-            return Err("spec.md: describe the change below the title".into());
+            return Err(why("why-spec-empty"));
         }
         Ok(Contract {
             id: id.to_string(),
@@ -125,22 +124,20 @@ impl Contract {
     }
 }
 
-fn check_criteria(kind: ContractKind, criteria: &[Criterion]) -> Result<(), String> {
+fn check_criteria(kind: ContractKind, criteria: &[Criterion]) -> Result<(), Detail> {
     if kind == ContractKind::Feature && criteria.is_empty() {
-        return Err("a feature needs at least one [[criterion]]".into());
+        return Err(why("why-no-criterion"));
     }
     let mut seen = BTreeSet::new();
     for Criterion { id, text, .. } in criteria {
         if !CRITERION_ID.is_match(id) {
-            return Err(format!("criterion id \"{id}\" must look like AC-001"));
+            return Err(why("why-criterion-id").with("criterion", id));
         }
         if is_blank(text) {
-            return Err(format!("criterion {id}: text is empty"));
+            return Err(why("why-criterion-text").with("criterion", id));
         }
         if !seen.insert(normalize_id(id)) {
-            return Err(format!(
-                "criterion id \"{id}\" is used twice (case, `-` and `_` do not matter)"
-            ));
+            return Err(why("why-criterion-twice").with("criterion", id));
         }
     }
     Ok(())
@@ -178,7 +175,8 @@ verify = "test"
     const SPEC: &str = "# Login\n\nLock after five failures.\n";
 
     fn parse(acceptance: &str) -> Result<Contract, String> {
-        Contract::parse("login-lockout", acceptance.as_bytes(), SPEC.as_bytes())
+        let parsed = Contract::parse("login-lockout", acceptance.as_bytes(), SPEC.as_bytes());
+        parsed.map_err(|e| e.to_string())
     }
 
     fn criterion(id: &str, text: &str) -> String {
@@ -240,9 +238,13 @@ verify = "test"
             let e = parse(&text).unwrap_err();
             assert!(e.contains(hint), "no {hint:?} in {e:?} for:\n{text}");
         }
-        let e = Contract::parse("a", b"\xff", SPEC.as_bytes()).unwrap_err();
+        let e = Contract::parse("a", b"\xff", SPEC.as_bytes())
+            .unwrap_err()
+            .to_string();
         assert!(e.contains("utf-8"), "{e}");
-        let e = Contract::parse("Bad_ID", LOGIN.as_bytes(), SPEC.as_bytes()).unwrap_err();
+        let e = Contract::parse("Bad_ID", LOGIN.as_bytes(), SPEC.as_bytes())
+            .unwrap_err()
+            .to_string();
         assert!(e.contains("Bad_ID"), "{e}");
     }
 
@@ -255,7 +257,7 @@ verify = "test"
             "<!-- open",
         ] {
             let e = Contract::parse("a", LOGIN.as_bytes(), empty.as_bytes()).unwrap_err();
-            assert!(e.contains("spec.md"), "{e}");
+            assert_eq!(e.message_key, "why-spec-empty");
         }
         for filled in ["x", "# T\n<!-- a --> words\n"] {
             assert!(Contract::parse("a", LOGIN.as_bytes(), filled.as_bytes()).is_ok());

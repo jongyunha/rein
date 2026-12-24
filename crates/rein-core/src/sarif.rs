@@ -7,6 +7,7 @@ use std::path::Path;
 use serde::Deserialize;
 
 use crate::junit::cut;
+use crate::outcome::{Detail, foreign, why};
 
 const VERSION: &str = "2.1.0";
 
@@ -239,16 +240,18 @@ struct Provenance {
 
 /// An error unless every run says that it analyzed something: a tool that
 /// broke off must not look like one that found nothing.
-pub fn parse_sarif(json: &[u8], base: &PathBase) -> Result<SarifReport, String> {
+pub fn parse_sarif(json: &[u8], base: &PathBase) -> Result<SarifReport, Detail> {
     let json = json.strip_prefix("\u{feff}".as_bytes()).unwrap_or(json);
-    let log: Log = serde_json::from_slice(json).map_err(|e| e.to_string())?;
+    let log: Log = serde_json::from_slice(json).map_err(foreign)?;
     if log.version.as_deref() != Some(VERSION) {
-        let found = log.version.as_deref().unwrap_or("none");
-        return Err(format!("expected SARIF version {VERSION}, found {found}"));
+        let found = log.version.as_deref().unwrap_or("?");
+        return Err(why("why-sarif-version")
+            .with("expected", VERSION)
+            .with("found", found));
     }
     let runs = log.runs.filter(|runs| !runs.is_empty());
     let mut report = SarifReport::default();
-    for run in runs.ok_or("it has no runs, so nothing was analyzed")? {
+    for run in runs.ok_or_else(|| why("why-sarif-no-runs"))? {
         run.read(base, &mut report)?;
     }
     Ok(report)
@@ -260,24 +263,24 @@ fn at<T>(list: &[T], index: Option<i64>) -> Option<&T> {
 }
 
 impl Run {
-    fn read(&self, base: &PathBase, report: &mut SarifReport) -> Result<(), String> {
+    fn read(&self, base: &PathBase, report: &mut SarifReport) -> Result<(), Detail> {
         let failed = |i: &Invocation| i.execution_successful == Some(false);
         if self.invocations.iter().any(failed) {
-            return Err("the tool says that it failed (executionSuccessful = false)".into());
+            return Err(why("why-sarif-failed"));
         }
         let mut notes = self.invocations.iter().flat_map(|i| {
             let execution = i.tool_execution_notifications.iter();
             execution.chain(&i.tool_configuration_notifications)
         });
         if notes.any(|n| n.level == Some(Level::Error)) {
-            return Err("the tool reports an error of its own, so results may be missing".into());
+            return Err(why("why-sarif-tool-error"));
         }
         let external = self.external_property_file_references.as_ref();
         if external.is_some_and(|e| e.results.is_some()) {
-            return Err("its results are in other files, which rein does not read".into());
+            return Err(why("why-sarif-external"));
         }
         let results = self.results.as_ref();
-        let results = results.ok_or("a run has no results, so the analysis did not finish")?;
+        let results = results.ok_or_else(|| why("why-sarif-no-results"))?;
         for result in results {
             if result.baseline_state.as_deref() == Some("absent") {
                 continue;
@@ -292,7 +295,7 @@ impl Run {
                 if level == Level::None {
                     continue;
                 }
-                return Err("a result does not name its rule".into());
+                return Err(why("why-sarif-no-rule"));
             };
             let place = result.locations.first();
             let place = place.and_then(|l| l.physical_location.as_ref());

@@ -117,6 +117,9 @@ pub struct Finding {
     pub effect: Outcome,
     pub message_key: String,
     pub params: BTreeMap<String, String>,
+    /// Stands for `$detail` in the message.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<Detail>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub location: Option<Location>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -142,6 +145,7 @@ impl Finding {
             effect: rule.effect,
             message_key: message_key.to_string(),
             params: BTreeMap::new(),
+            detail: None,
             location: None,
             raw_message: None,
             check_id: None,
@@ -151,6 +155,19 @@ impl Finding {
     pub fn param(mut self, key: &str, value: impl Into<String>) -> Finding {
         self.params.insert(key.to_string(), value.into());
         self
+    }
+
+    pub fn because(mut self, detail: Detail) -> Finding {
+        self.detail = Some(detail);
+        self
+    }
+
+    /// The reason, for tests: keys and values instead of a sentence.
+    pub fn why(&self) -> String {
+        self.detail
+            .as_ref()
+            .map(Detail::to_string)
+            .unwrap_or_default()
     }
 
     pub fn check(mut self, id: &str) -> Finding {
@@ -166,6 +183,96 @@ impl Finding {
     pub fn raw(mut self, text: impl Into<String>) -> Finding {
         self.raw_message = Some(text.into());
         self
+    }
+}
+
+/// Why something is wrong: a message of the catalog, like the finding itself.
+/// A sentence that is put together here would be in English for everyone.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Detail {
+    pub message_key: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub params: BTreeMap<String, String>,
+    /// Stands for `$detail` in the message.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<Box<Detail>>,
+}
+
+/// The message of a [`Detail`] that is the `text` of somebody else.
+pub const RAW: &str = "why-raw";
+
+pub fn why(key: &str) -> Detail {
+    Detail {
+        message_key: key.to_string(),
+        params: BTreeMap::new(),
+        detail: None,
+    }
+}
+
+/// What a library or the system says. Texts of rein are no errors of this
+/// kind, so that they do not get here by accident.
+pub fn foreign(error: impl std::error::Error) -> Detail {
+    tool_said(&error.to_string())
+}
+
+/// What a program printed.
+pub fn tool_said(text: &str) -> Detail {
+    why(RAW).with("text", text.trim())
+}
+
+/// `name` is what people wrote themselves: a file, a field.
+pub(crate) fn named(name: &str, detail: Detail) -> Detail {
+    why("why-named").with("name", name).about(detail)
+}
+
+pub(crate) fn at_line(line: usize, detail: Detail) -> Detail {
+    why("why-line").with("line", line).about(detail)
+}
+
+pub(crate) fn in_check(id: &str, detail: Detail) -> Detail {
+    why("why-check").with("check", id).about(detail)
+}
+
+pub(crate) fn wrong_format(expected: (&str, u32), found: (&str, u32)) -> Detail {
+    let shown = |(format, version)| format!("{format} {version}");
+    why("why-format")
+        .with("expected", shown(expected))
+        .with("found", shown(found))
+}
+
+impl Detail {
+    pub fn with(mut self, name: &str, value: impl ToString) -> Detail {
+        self.params.insert(name.to_string(), value.to_string());
+        self
+    }
+
+    pub fn about(mut self, detail: Detail) -> Detail {
+        self.detail = Some(Box::new(detail));
+        self
+    }
+
+    /// Every text in it.
+    pub(crate) fn values_mut(&mut self) -> Vec<&mut String> {
+        let mut values: Vec<&mut String> = self.params.values_mut().collect();
+        if let Some(detail) = &mut self.detail {
+            values.extend(detail.values_mut());
+        }
+        values
+    }
+}
+
+/// For developers. People read what the catalog makes of it.
+impl std::fmt::Display for Detail {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{}", self.message_key)?;
+        for (name, value) in &self.params {
+            write!(f, " {name}={value}")?;
+        }
+        match &self.detail {
+            Some(detail) => write!(f, ": {detail}"),
+            None => Ok(()),
+        }
     }
 }
 

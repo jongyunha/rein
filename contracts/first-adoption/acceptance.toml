@@ -1,0 +1,29 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "i18n/**",
+  "schemas/**",
+  "docs/design.md",
+  "docs/i18n-manifest.toml",
+  "docs/en/**",
+  "docs/ko/**",
+]
+
+[[criterion]]
+id = "AC-075"
+kind = "ensures"
+text = "지적의 이유도 고른 언어로 나온다. 도구, 라이브러리, 운영체제가 준 글만 원문 그대로다"
+verify = "test"
+
+[[criterion]]
+id = "AC-076"
+kind = "invariant"
+text = "카탈로그를 거치지 않은 문장이 지적의 이유로 들어오면 시험이 실패한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-077"
+kind = "ensures"
+text = "rein 을 도입하는 변경에서는 기준선을 그 브랜치에서 바로 만들라고 안내하고, 그대로 하면 기준선이 없다는 고지가 사라진다"
+verify = "test"
