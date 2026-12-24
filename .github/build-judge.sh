@@ -22,7 +22,8 @@ fi
 
 cargo build --locked --bin rein
 built=target/debug
-if [ "$("$built/rein" --version)" != "rein $asked" ]; then
+# Such as `rein 0.1.0 (adb65f0)`.
+if [ "$("$built/rein" --version | cut -d " " -f 2)" != "$asked" ]; then
     echo "This change has another version than $asked, so the base judges it"
     git worktree add --detach "$folder-source" "$base"
     built=$folder-source/target/debug

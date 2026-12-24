@@ -16,7 +16,7 @@ use rein_core::runner::{CheckRun, CheckStatus};
 use rein_core::snapshot::Mode;
 use rein_core::status::StatusReport;
 use rein_core::summary::{ContractRef, Summary, VerifyProfile};
-use rein_core::text::is_hidden;
+use rein_core::text::{is_hidden, shown_version};
 
 use crate::catalog::{Catalog, catalog_variables};
 
@@ -343,6 +343,7 @@ fn header(s: &Summary, cat: &Catalog) -> String {
         ("mode", mode),
         ("base", &or_dash(&s.base_ref)),
         ("merge_base", &merge_base),
+        ("version", &shown_version(&s.rein_version)),
     ]);
     cat.render("header-run", &values)
 }

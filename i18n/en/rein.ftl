@@ -219,7 +219,7 @@ link-new = new
 link-trailer = trailer
 link-flag = --contract
 skip-reason-not-changed = not changed
-header-run = rein verify { $profile }  run { $run_id }  mode={ $mode }  base={ $base } (merge-base { $merge_base })
+header-run = rein verify { $profile }  run { $run_id }  mode={ $mode }  base={ $base } (merge-base { $merge_base })  rein={ $version }
 warn-unsupported-lang = warning: unsupported language "{ $lang }", using English
 tests-count = { $count ->
         [one] { $count } test

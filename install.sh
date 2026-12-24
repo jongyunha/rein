@@ -169,9 +169,9 @@ put_in_place() {
         fail "Could not write to $dir" "쓰지 못함: $dir"
     shown=$("$new" --version </dev/null 2>&1) ||
         fail "The downloaded rein does not run here: $shown" "받은 rein 이 여기서 돌지 않음: $shown"
-    # Without a version asked for, any one is right.
+    # Without a version asked for, any one is right. The commit may follow it.
     case $version/$shown in
-        "$version/rein $version" | "/rein "[0-9]*) ;;
+        "$version/rein $version" | "$version/rein $version ("*")" | "/rein "[0-9]*) ;;
         *) fail "The downloaded file is not the rein asked for: $shown" "받은 파일이 찾던 rein 이 아님: $shown" ;;
     esac
     mv -f "$new" "$dir/$exe" ||

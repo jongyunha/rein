@@ -143,7 +143,7 @@ mod install {
                 .arg("--version")
                 .output()
                 .unwrap();
-            assert_eq!(said(&run).trim(), format!("rein {VERSION}"));
+            assert_eq!(said(&run).split_whitespace().nth(1), Some(VERSION));
             assert_eq!(place.files("my bin"), [EXE]);
             assert!(!place.has_leftovers());
             // It is not on PATH yet, and checksums are no signature.

@@ -227,7 +227,7 @@ mod two_languages {
         broken.write("rein.toml", b"rein = \"=0.1.0\"\nlang = 1\n");
         broken.commit_all("broken");
         // The ID of the run, and the hash of a commit.
-        let changing = r"\d{8}T\d{6}Z[0-9a-f-]*|\b[0-9a-f]{7}\b";
+        let changing = r"\d{8}T\d{6}Z[0-9a-f-]*|\b[0-9a-f]{7}\b(-dirty)?";
         let changing = regex::Regex::new(changing).unwrap();
         for lang in LANGS {
             let show = |r: &TestRepo, args: &[&str]| {

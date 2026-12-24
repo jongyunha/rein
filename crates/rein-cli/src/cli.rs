@@ -14,6 +14,7 @@ use rein_core::redteam::REDTEAM_SCHEMA;
 use rein_core::snapshot::{Mode, default_mode};
 use rein_core::summary::{SCHEMA_VERSION, SUMMARY_SCHEMA, Summary, VerifyProfile};
 use rein_core::test_results::TEST_RESULTS_SCHEMA;
+use rein_core::text::shown_version;
 use rein_core::verify::{VerifyRequest, verify};
 
 use crate::catalog::Catalog;
@@ -31,9 +32,12 @@ use crate::setup_cmd;
 
 pub(crate) const TOOL_ERROR: i32 = 2;
 
+/// The version, and after a `+` the commit if build.rs knows it.
+const BUILD: &str = env!("REIN_BUILD");
+
 /// The texts of the help are in `i18n/*/cli.ftl`.
 #[derive(Parser)]
-#[command(name = "rein", version)]
+#[command(name = "rein", version = shown_version(BUILD))]
 pub(crate) struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -270,7 +274,13 @@ pub(crate) fn print_out(text: &str) {
     let _ = out.write_all(text.as_bytes()).and_then(|()| out.flush());
 }
 
+/// With the commit, which no comparison of versions looks at.
 pub(crate) fn rein_version() -> semver::Version {
+    semver::Version::parse(BUILD).expect("own version")
+}
+
+/// For files that ask for this version.
+pub(crate) fn pinned_version() -> semver::Version {
     semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("own version")
 }
 

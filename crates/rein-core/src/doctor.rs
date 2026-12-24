@@ -23,6 +23,7 @@ use crate::redact::Redactor;
 use crate::rules;
 use crate::runner::{locate, reject_taken};
 use crate::self_check::{own_policy, self_check};
+use crate::text::shown_version;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -150,9 +151,8 @@ fn base_items(
 
 fn version_item(config: &Config, version: &Version) -> Item {
     match check_version(&config.rein, &config.rein_raw, version, false) {
-        Ok(_) => {
-            Item::new("version", State::Ok, "doctor-version").param("version", version.to_string())
-        }
+        Ok(_) => Item::new("version", State::Ok, "doctor-version")
+            .param("version", shown_version(&version.to_string())),
         Err(finding) => Item::problem("version", finding),
     }
 }
