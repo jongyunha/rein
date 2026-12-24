@@ -1,5 +1,5 @@
 $ rein verify fast
-rein verify fast  run …  mode=worktree  base=main (merge-base …)
+rein verify fast  run …  mode=worktree  base=main (merge-base …)  rein=0.1.0 (…)
 [CORE-CFG-001] rein.toml is invalid → TOML parse error at line 2, column 8
       |
     2 | lang = 1
@@ -10,7 +10,7 @@ verdict: 2 tool error
 [2]
 
 $ rein verify fast
-rein verify fast  run …  mode=worktree  base=main (merge-base …)
+rein verify fast  run …  mode=worktree  base=main (merge-base …)  rein=0.1.0 (…)
 [CORE-CFG-001] rein.toml not found at the repository root → run `rein init` or add rein.toml
 verdict: 2 tool error
 [2]

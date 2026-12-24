@@ -215,7 +215,7 @@ link-new = 새 계약
 link-trailer = 트레일러
 link-flag = --contract
 skip-reason-not-changed = 바뀌지 않음
-header-run = rein verify { $profile }  실행 { $run_id }  모드={ $mode }  base={ $base } (merge-base { $merge_base })
+header-run = rein verify { $profile }  실행 { $run_id }  모드={ $mode }  base={ $base } (merge-base { $merge_base })  rein={ $version }
 warn-unsupported-lang = 경고: 지원하지 않는 언어 "{ $lang }", 영어로 표시
 tests-count = 테스트 { $count }개
 render-unreadable = 읽을 수 없는 파일: { $path } → { $detail }

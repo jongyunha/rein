@@ -103,9 +103,9 @@ jobs:
           target=${target/%-gnu/-musl}
           # Outside the checkout, which has to stay as it was committed.
           cd "$RUNNER_TEMP"
-          version=$(judge/rein --version)
+          version=$(judge/rein --version | cut -d ' ' -f 2)
           site=$PWD/site
-          folder=$site/download/v${version#rein }
+          folder=$site/download/v$version
           mkdir -p "$folder"
           cd judge
           if [ "$RUNNER_OS" = Windows ]; then

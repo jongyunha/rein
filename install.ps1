@@ -101,7 +101,8 @@ function Install-Rein {
         if ($LASTEXITCODE -ne 0) { throw "The downloaded rein does not run here: $shown" }
         $expected = 'rein [0-9]*'
         if ($version) { $expected = "rein $version" }
-        if ($shown -cnotlike $expected) { throw "The downloaded file is not the rein asked for: $shown" }
+        # The commit that it is built from may follow.
+        if ($shown -cnotlike $expected -and $shown -cnotlike "$expected (*)") { throw "The downloaded file is not the rein asked for: $shown" }
         try {
             # `Move-Item -Force` would delete the old one first.
             if (Test-Path -LiteralPath $target) {

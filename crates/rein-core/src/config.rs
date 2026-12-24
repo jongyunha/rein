@@ -19,7 +19,7 @@ use crate::pattern::PathPattern;
 use crate::rules::{self, RuleDef};
 use crate::runner::check_templates;
 use crate::sarif::Level;
-use crate::text::{is_blank, is_hidden};
+use crate::text::{is_blank, is_hidden, shown_version};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -682,7 +682,7 @@ pub fn check_version(
     if !req.matches(current) {
         return Err(Finding::new(&rules::CFG_VERSION, "cfg-version-unmet")
             .param("required", raw)
-            .param("current", current.to_string()));
+            .param("current", shown_version(&current.to_string())));
     }
     if is_exact(req) {
         return Ok(None);
@@ -690,7 +690,7 @@ pub fn check_version(
     if ci {
         Err(Finding::new(&rules::CFG_VERSION, "cfg-version-inexact-ci")
             .param("required", raw)
-            .param("current", current.to_string()))
+            .param("current", shown_version(&current.to_string())))
     } else {
         Ok(Some(
             Finding::new(&rules::NOTE_VERSION_RANGE, "note-version-range").param("required", raw),

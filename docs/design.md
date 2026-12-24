@@ -589,6 +589,7 @@ IDE 는 훅과 같은 등급의 조기 경보다. 판정은 CI 의 `verify` 다.
 - 설치: 설치 스크립트(`install.sh`, `install.ps1`), `cargo install --git`. crates.io 에는 올리지 않는다. Homebrew 는 v0.2. 스크립트는 체크섬이 맞고 실행되는 파일만 제자리에 놓고, 그 밖에는 있던 것을 그대로 둔다. `install.ps1` 은 영어만 한다(Windows PowerShell 5.1 이 ASCII 가 아닌 글을 잘못 읽는다).
 - `REIN_SIGNATURE=required` 이면 스크립트가 체크섬 다음, 풀기 전에 서명을 확인한다. 이 저장소의 릴리스 워크플로가 GitHub 이 돌리는 기계에서 그 버전의 태그로 만든 것이어야 한다. 버전(`REIN_VERSION`)과 `gh` 가 필요하다. 액션은 언제나 이렇게 받는다. 미러(`REIN_BASE_URL`)를 쓰면 서명을 볼 수 없어 그렇다고 말한다.
 - 이름이 같은 다른 프로그램이 있다. PATH 에서 먼저 잡히는 `rein` 이 다른 파일이면 설치 스크립트, `rein setup`, `rein doctor` 가 그 경로를 말한다.
+- `rein --version` 은 빌드한 커밋도 말한다(`rein 0.1.0 (adb65f0)`, 고친 채 빌드했으면 `-dirty`). 릴리스 전에 커밋으로 고정한 저장소가 옛 빌드를 알아채게 하려는 것이다. `rein_version` 에는 `0.1.0+adb65f0` 으로 적고, 버전을 견줄 때는 보지 않는다.
 - semver. CI 는 `rein = "=x.y.z"` 정확한 버전을 요구한다. 범위 지정은 로컬에서만 허용하고 PR 고지에 오른다.
 - 스키마는 `schema_version` 으로 따로 버전 관리.
 

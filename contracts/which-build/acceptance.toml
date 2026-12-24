@@ -1,0 +1,22 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "i18n/**",
+  "docs/design.md",
+  "install.sh",
+  "install.ps1",
+  ".github/**",
+]
+
+[[criterion]]
+id = "AC-093"
+kind = "ensures"
+text = "`rein --version`, `rein doctor`, 판정의 첫 줄, `summary.json` 의 `rein_version` 은 어느 커밋으로 빌드했는지 말하고, 커밋하지 않은 변경이 들어갔으면 그것도 말한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-094"
+kind = "invariant"
+text = "커밋은 버전의 비교와 `rein init` 이 쓰는 파일에 들어가지 않는다. 설치 스크립트는 커밋이 붙은 것도 찾던 버전으로 받는다"
+verify = "test"

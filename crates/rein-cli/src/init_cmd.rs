@@ -21,7 +21,7 @@ use rein_core::templates;
 use rein_core::verify::VerifyRequest;
 
 use crate::catalog::Catalog;
-use crate::cli::{Format, TOOL_ERROR, print_out, rein_version};
+use crate::cli::{Format, TOOL_ERROR, pinned_version, print_out};
 use crate::contract_cmd::finish;
 use crate::render::{params, printable, render_error, render_update_rows};
 
@@ -94,7 +94,7 @@ fn is_accepted(answers: Answers) -> Result<(), Finding> {
         lang: "en".into(),
         ..answers
     };
-    config_text(&answers, true, &rein_version(), &|_| String::new()).map(|_| ())
+    config_text(&answers, true, &pinned_version(), &|_| String::new()).map(|_| ())
 }
 
 fn results(git: &Git, path: &str) -> Result<String, Finding> {
@@ -367,7 +367,7 @@ fn start(
         let has_owner = owners.is_some() || answers.owner.is_some();
         let server = has_owner && !args.no_owner_review;
         let comment = |key: &str| cat.render(key, &params(&[]));
-        let text = config_text(&answers, server, &rein_version(), &comment)?;
+        let text = config_text(&answers, server, &pinned_version(), &comment)?;
         let config = Config::from_toml_str(&text)?;
         (text, config, answers.owner)
     };
@@ -390,7 +390,7 @@ fn start(
     let mut server_files = vec![];
     if args.enforce.is_some() {
         server_files = vec![
-            (WORKFLOW, templates::github_workflow(&rein_version())),
+            (WORKFLOW, templates::github_workflow(&pinned_version())),
             (RULESET, templates::github_ruleset(needs_owner_review)),
         ];
         for (path, _) in &server_files {

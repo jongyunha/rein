@@ -56,6 +56,15 @@ pub fn readings(bytes: &[u8]) -> Vec<String> {
     found
 }
 
+/// A version of rein for people: the commit that it is built from goes into
+/// brackets.
+pub fn shown_version(version: &str) -> String {
+    match version.split_once('+') {
+        Some((version, commit)) => format!("{version} ({commit})"),
+        None => version.to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
