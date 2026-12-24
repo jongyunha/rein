@@ -108,9 +108,10 @@ mod first_adoption {
     }
 
     /// The check is a shell script.
+    #[test]
     #[cfg(unix)]
-    mod on_unix {
-        use crate::common::{TestRepo, json, keys};
+    fn ac_077_the_baseline_is_part_of_the_adopting_change() {
+        use crate::common::{json, keys};
 
         const ADOPTED: &str = "[enforce]\nserver = false\n\
         [markers]\ntest_files = [\"t.sh\"]\nskip = ['^skip ']\n\
@@ -119,48 +120,45 @@ mod first_adoption {
         const SCRIPT: &str = "skip x\nmkdir -p out\n\
         echo '<testsuite name=\"s\"><testcase name=\"a\"/></testsuite>' > out/r.xml\n";
 
-        #[test]
-        fn ac_077_the_baseline_is_part_of_the_adopting_change() {
-            let r = TestRepo::new();
-            r.git(&["checkout", "-q", "-b", "feat"]);
-            r.write_rein_toml(ADOPTED);
-            r.write("t.sh", format!("skip() {{ :; }}\n{SCRIPT}").as_bytes());
-            r.write(".gitignore", b"out/\n.rein/out/\n");
-            let verify = ["verify", "full", "--base", "main"];
-            let baselines = |v: &serde_json::Value| -> Vec<String> {
-                let found = keys(v).into_iter().filter(|k| k.contains("baseline"));
-                found.map(String::from).collect()
-            };
-            let before = json(&r.rein(&[&verify[..], &["--format", "json"]].concat()));
-            assert_eq!(
-                baselines(&before),
-                ["note-no-baseline-yet", "note-no-escape-baseline-yet"]
-            );
-            for (lang, now, later) in [
-                ("en", "on this branch", "base branch and"),
-                ("ko", "이 브랜치에서", "base 브랜치에서"),
-            ] {
-                let out = r.rein(&[&["--lang", lang], &verify[..]].concat());
-                let text = String::from_utf8(out.stdout).unwrap();
-                assert!(text.contains(now) && !text.contains(later), "{text}");
-            }
-            let out = r.rein(&["escapes", "--update-baseline", "--base", "main"]);
-            assert_eq!(out.status.code(), Some(0), "{out:?}");
+        let r = TestRepo::new();
+        r.git(&["checkout", "-q", "-b", "feat"]);
+        r.write_rein_toml(ADOPTED);
+        r.write("t.sh", format!("skip() {{ :; }}\n{SCRIPT}").as_bytes());
+        r.write(".gitignore", b"out/\n.rein/out/\n");
+        let verify = ["verify", "full", "--base", "main"];
+        let baselines = |v: &serde_json::Value| -> Vec<String> {
+            let found = keys(v).into_iter().filter(|k| k.contains("baseline"));
+            found.map(String::from).collect()
+        };
+        let before = json(&r.rein(&[&verify[..], &["--format", "json"]].concat()));
+        assert_eq!(
+            baselines(&before),
+            ["note-no-baseline-yet", "note-no-escape-baseline-yet"]
+        );
+        for (lang, now, later) in [
+            ("en", "on this branch", "base branch and"),
+            ("ko", "이 브랜치에서", "base 브랜치에서"),
+        ] {
+            let out = r.rein(&[&["--lang", lang], &verify[..]].concat());
             let text = String::from_utf8(out.stdout).unwrap();
-            assert!(text.contains("together with rein.toml"), "{text}");
-            let after = json(&r.rein(&[&verify[..], &["--format", "json"]].concat()));
-            // People still look at what the first baseline accepts.
-            assert_eq!(baselines(&after), ["note-escape-baseline-new"]);
-            assert_eq!(after["exit_code"], 0);
-
-            // A test that came after the baseline.
-            let more = SCRIPT.replace("/></", "/><testcase name=\"b\"/></");
-            r.write("t.sh", format!("skip() {{ :; }}\n{more}").as_bytes());
-            let after = json(&r.rein(&[&verify[..], &["--format", "json"]].concat()));
-            assert_eq!(
-                baselines(&after),
-                ["note-escape-baseline-new", "note-baseline-old-yet"]
-            );
+            assert!(text.contains(now) && !text.contains(later), "{text}");
         }
+        let out = r.rein(&["escapes", "--update-baseline", "--base", "main"]);
+        assert_eq!(out.status.code(), Some(0), "{out:?}");
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert!(text.contains("together with rein.toml"), "{text}");
+        let after = json(&r.rein(&[&verify[..], &["--format", "json"]].concat()));
+        // People still look at what the first baseline accepts.
+        assert_eq!(baselines(&after), ["note-escape-baseline-new"]);
+        assert_eq!(after["exit_code"], 0);
+
+        // A test that came after the baseline.
+        let more = SCRIPT.replace("/></", "/><testcase name=\"b\"/></");
+        r.write("t.sh", format!("skip() {{ :; }}\n{more}").as_bytes());
+        let after = json(&r.rein(&[&verify[..], &["--format", "json"]].concat()));
+        assert_eq!(
+            baselines(&after),
+            ["note-escape-baseline-new", "note-baseline-old-yet"]
+        );
     }
 }
