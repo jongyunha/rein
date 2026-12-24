@@ -77,6 +77,18 @@ Paths in `results` start at the top of the repository, also with `cwd`. The name
 of the file may contain `*`, for tools that write many. rein deletes these files
 before the check runs, so that it never reads an old result. Let git ignore them.
 
+If each module has a folder of its own for results, write the folders as a
+[pattern](#patterns). rein reads the results of all of them:
+
+```toml
+results = { junit = "**/build/test-results/test/*.xml" }
+```
+
+With such a pattern rein deletes nothing and ends in `2` if git tracks one of the
+files, or if one of them holds no results. It does not look into links, `.git`,
+`.rein` and other git repositories. If a single module writes no results, the
+others still count; compared with the baseline its tests are then missing.
+
 ### Placeholders
 
 | In `args` and `results` | Stands for |

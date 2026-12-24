@@ -373,7 +373,6 @@ why-sarif-needs-results = sarif needs results = {"{"} sarif = "..." {"}"}
 why-results-need-sarif = results.sarif needs sarif = {"{"} rule_prefix = "...", fail_on = ["error"] {"}"}
 why-results-both = results names junit or test_results, not both
 why-results-none = results names at least one of junit, test_results, sarif
-why-results-glob = results "{ $path }": a glob is allowed in the file name only
 why-results-outside = results "{ $path }" must name a file inside the repository
 why-results-git = results "{ $path }" must not point into .git
 why-exit-twice = exit code { $code } appears in more than one list
@@ -440,6 +439,7 @@ why-not-checked-out = it is left out of this sparse checkout
 why-ignored = git ignores it
 why-in-git = it is inside the git directory
 why-tracked = git tracks it, so it is not a result file
+why-no-result = it is no result of this check, so rein leaves it alone: { $detail }
 why-no-file = { $path } is missing
 why-case-link = { $path } is a link or a submodule
 why-case-no-folder = `repo`: the last commit has no folder { $path }
