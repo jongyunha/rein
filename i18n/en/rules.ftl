@@ -164,6 +164,10 @@ rule-core-arg-004-title = `rein init` has every answer it needs and can write it
 rule-core-arg-004-why = A policy made of guesses would judge the wrong thing and look right.
 rule-core-arg-004-fix = Give the answer that the message asks for, or make room for the file that it names.
 
+rule-core-arg-005-title = `--all` judges only what is merged
+rule-core-arg-005-why = Such a verdict asks for no contract, so a change could pass that nobody agreed to.
+rule-core-arg-005-fix = Judge the change without `--all`. Use `--all` on the base branch or on a tag, with a clean working tree.
+
 rule-core-note-001-title = rein.toml allows more than one version of rein
 rule-core-note-001-why = Other machines may judge with another version, and CI refuses a range.
 rule-core-note-001-fix = Pin one exact version, such as "=0.1.0".
@@ -235,3 +239,7 @@ rule-core-note-017-fix = See whether each listed line is still the escape that w
 rule-core-note-018-title = There was no change to judge
 rule-core-note-018-why = The commit is the base itself, or changes nothing. The checks may have run, but nobody asked for a contract.
 rule-core-note-018-fix = Work on a branch, or name the commit before the change with `--base`.
+
+rule-core-note-019-title = A merged commit was judged as a whole
+rule-core-note-019-why = `--all` runs every check of the profile, whatever `when_changed` says. Contracts belong to changes, so none was asked for.
+rule-core-note-019-fix = Nothing to do. To judge a change, leave out `--all`.

@@ -74,6 +74,8 @@ enum Command {
         base: Option<String>,
         #[arg(long = "contract", value_name = "ID")]
         contracts: Vec<String>,
+        #[arg(long, conflicts_with = "contracts")]
+        all: bool,
         // For `rein redteam`: judge as if there were work even if nothing
         // changed.
         #[arg(long, hide = true)]
@@ -245,6 +247,7 @@ pub fn run() -> i32 {
             mode,
             base,
             contracts,
+            all,
             assume_work,
         } => {
             let profile = match profile {
@@ -254,6 +257,7 @@ pub fn run() -> i32 {
             };
             let mut req = request(profile, mode, base, contracts);
             req.assume_work = assume_work;
+            req.whole_tree = all;
             run_verify(&req, cli.output.format, &cat)
         }
     }
@@ -336,6 +340,7 @@ fn request(
         base,
         contracts,
         assume_work: false,
+        whole_tree: false,
         ci: env_mode == Mode::Commit,
         in_hook: false,
         rein_version: rein_version(),

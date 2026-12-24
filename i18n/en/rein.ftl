@@ -93,6 +93,9 @@ own-codeowners-invalid = Cannot judge who owns what → { $file }: { $detail }
 arg-contract-unknown = --contract { $contract }: no such contract on the base branch or in this change
 arg-contract-closed = --contract { $contract }: this contract is closed
 arg-contract-commit-mode = --contract works only in worktree mode → commit a `Rein-Contract: <id>` trailer instead
+arg-all-not-merged = --all judges what is merged, and this commit is not in { $base } → judge the change without `--all`, or name the branch that has it with `--base`
+arg-all-changed = --all judges what is merged, and { $count } paths here are not → commit or put them away, or judge the change without `--all`:
+    { $paths }
 arg-contract-id = "{ $contract }" is not a contract ID → use 1-64 of a-z, 0-9 and `-`, not starting with `-`
 arg-contract-exists = contracts/{ $contract } already exists → edit it, or choose another ID
 arg-unknown-rule = There is no rule { $rule } → `rein rules` lists those of rein and of this repository; a rule of a linter is explained by that tool
@@ -137,7 +140,8 @@ note-suppression-unsupported = The result file of check { $check } does not say 
 note-skip-marker-unsupported = rein.toml declares no `skip` under `[markers]`, so tests that are switched off in the source without showing up as skipped go unseen
 note-escape-edited = Needs human review: { $count } accepted escapes of { $source } were edited or moved to another file:
     { $escapes }
-note-nothing-changed = Nothing differs from { $base }, so there was no change to judge → if you committed on the branch that rein compares with, name an older commit with `--base`
+note-nothing-changed = Nothing differs from { $base }, so there was no change to judge → if you committed on the branch that rein compares with, name an older commit with `--base`; to run every check on what is merged, use `--all`
+note-whole-tree = This judged commit { $commit } as a whole, and no change → it says nothing about contracts
 arg-baseline-not-at-base = The code differs from the base branch ({ $count } paths), and a baseline must only list tests that are merged → switch to the up-to-date base branch and try again:
     { $paths }
 arg-baseline-check-failed = Check { $check } did not pass, so the baseline was not changed

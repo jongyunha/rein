@@ -330,6 +330,12 @@ rule!(
     ]
 );
 rule!(
+    ARG_ALL,
+    "CORE-ARG-005",
+    Outcome::Error,
+    ["arg-all-not-merged", "arg-all-changed"]
+);
+rule!(
     NOTE_VERSION_RANGE,
     "CORE-NOTE-001",
     Outcome::Pass,
@@ -459,6 +465,12 @@ rule!(
     Outcome::Pass,
     ["note-nothing-changed"]
 );
+rule!(
+    NOTE_WHOLE_TREE,
+    "CORE-NOTE-019",
+    Outcome::Pass,
+    ["note-whole-tree"]
+);
 
 pub const ALL: &[&RuleDef] = &[
     &CFG_INVALID,
@@ -502,6 +514,7 @@ pub const ALL: &[&RuleDef] = &[
     &ARG_BASELINE,
     &ARG_REDTEAM,
     &ARG_START,
+    &ARG_ALL,
     &NOTE_VERSION_RANGE,
     &NOTE_CHORE,
     &NOTE_BROAD_COVERS,
@@ -520,6 +533,7 @@ pub const ALL: &[&RuleDef] = &[
     &NOTE_ESC_UNSUPPORTED,
     &NOTE_ESC_EDITED,
     &NOTE_NOTHING_CHANGED,
+    &NOTE_WHOLE_TREE,
 ];
 
 impl RuleDef {
@@ -563,7 +577,7 @@ mod tests {
             );
             assert!(seen.insert(rule.id), "duplicate {}", rule.id);
         }
-        assert_eq!(ALL.len(), 59);
+        assert_eq!(ALL.len(), 61);
     }
 
     #[test]

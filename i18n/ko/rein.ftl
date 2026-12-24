@@ -93,6 +93,9 @@ own-codeowners-invalid = 파일의 주인을 판단할 수 없음 → { $file }:
 arg-contract-unknown = --contract { $contract }: base 브랜치와 이번 변경 어디에도 없는 계약
 arg-contract-closed = --contract { $contract }: 닫힌 계약
 arg-contract-commit-mode = --contract 는 worktree 모드에서만 쓸 수 있음 → 커밋에 `Rein-Contract: <id>` 트레일러를 달 것
+arg-all-not-merged = --all 은 병합된 것만 판정하는데 이 커밋은 base 에 없음: { $base } → `--all` 없이 변경을 판정하거나, 이 커밋이 있는 브랜치를 `--base` 로 적을 것
+arg-all-changed = --all 은 병합된 것만 판정하는데 병합되지 않은 경로가 있음({ $count }개) → 커밋하거나 치워 두거나, `--all` 없이 변경을 판정할 것:
+    { $paths }
 arg-contract-id = 계약 ID 로 쓸 수 없음: "{ $contract }" → a-z, 0-9, `-` 로 1~64자, `-` 로 시작하지 않게
 arg-contract-exists = 이미 있는 폴더: contracts/{ $contract } → 그것을 고치거나 다른 ID 를 쓸 것
 arg-unknown-rule = 없는 규칙: { $rule } → `rein rules` 로 rein 과 이 저장소의 규칙을 볼 것. 린터의 규칙은 그 도구가 설명함
@@ -137,7 +140,8 @@ note-suppression-unsupported = 어떤 결과가 억제됐는지 결과 파일에
 note-skip-marker-unsupported = rein.toml 의 `[markers]` 에 `skip` 이 없음. 소스에서 꺼 두고 건너뜀으로 보고하지 않는 테스트는 알 수 없음
 note-escape-edited = 사람 리뷰 필요: 기준선이 받아들인 탈출구 { $count }개의 줄이 고쳐졌거나 다른 파일로 옮겨짐, 출처 { $source }:
     { $escapes }
-note-nothing-changed = 견준 것과 다른 데가 없어 판정할 변경이 없음: { $base } → rein 이 견주는 브랜치에 바로 커밋했다면 `--base` 로 그전 커밋을 적을 것
+note-nothing-changed = 견준 것과 다른 데가 없어 판정할 변경이 없음: { $base } → rein 이 견주는 브랜치에 바로 커밋했다면 `--base` 로 그전 커밋을 적을 것. 병합된 것을 모든 검사로 보려면 `--all` 을 쓸 것
+note-whole-tree = 변경이 아니라 커밋 전체를 판정함: { $commit } → 계약은 묻지 않았음
 arg-baseline-not-at-base = 코드가 base 브랜치와 다름(경로 { $count }개). 기준선에는 병합된 테스트만 적어야 함 → 최신 base 브랜치로 옮겨 가 다시 실행할 것:
     { $paths }
 arg-baseline-check-failed = 통과하지 못한 검사: { $check } → 기준선을 바꾸지 않음
