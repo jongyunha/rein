@@ -70,6 +70,7 @@ rule = "APP-DB-001"
 | `exit.pass` | Exit codes that mean: nothing found | `0`; has to be there if you write `exit` |
 | `exit.fail` | Exit codes that mean: something is wrong with the code. rein ends in `1` | every other code |
 | `exit.error` | Exit codes that mean: the tool itself did not work. rein ends in `2`. If `fail` is declared, all codes that stand nowhere belong here | none |
+| `exit.undecided` | Exit codes that mean: the check could not tell, for example because a server that it needs did not answer. rein ends in `3`, also if another check found something | none |
 | `rule` | A rule of your own that a failure is reported under, see [`[rules]`](#rules) | the rule of rein |
 | `timeout` | Such as `90s`, `10m` or `1h`, at most `24h`. After that rein ends in `3` | `10m` |
 

@@ -93,6 +93,7 @@ const SCENARIOS: &[(&str, Scenario)] = &[
     ("CORE-GIT-002", uncommitted_work),
     ("CORE-GIT-003", no_such_base),
     ("CORE-GIT-004", an_edit_that_git_hides),
+    ("CORE-RUN-008", a_check_that_could_not_decide),
     ("CORE-TEST-005", tests_that_the_base_learned_later),
     ("CORE-ESC-002", a_skip_marker),
     ("CORE-CON-003", a_test_without_an_assertion),
@@ -192,6 +193,18 @@ fn all_checks_on_unmerged_work() -> Output {
     change_a_comment(&r);
     commit_work(&r);
     r.rein(&[&VERIFY[..], &["--all"]].concat())
+}
+
+fn a_check_that_could_not_decide() -> Output {
+    let r = fixture("shell");
+    let exit = "args = [\"tools/syntax.sh\"]\n";
+    let undecided = format!("{exit}exit = {{ pass = [0], fail = [1], undecided = [3] }}\n");
+    edit(&r, "rein.toml", exit, &undecided);
+    r.commit_all("a code for it");
+    let first = "status=0\n";
+    edit(&r, "tools/syntax.sh", first, &format!("{first}exit 3\n"));
+    commit_work(&r);
+    r.rein(&VERIFY)
 }
 
 fn a_base_with_a_broken_policy() -> Output {

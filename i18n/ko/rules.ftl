@@ -56,6 +56,10 @@ rule-core-run-007-title = `test_files` 의 패턴에 맞는 파일이 하나 이
 rule-core-run-007-why = 여기에 오타가 있으면 건너뛰기 표지와 빈 테스트를 찾는 일이 조용히 꺼진다.
 rule-core-run-007-fix = rein.toml 만 고치는 PR 로 `[markers]` 의 `test_files` 를 바로잡는다.
 
+rule-core-run-008-title = 모든 검사가 판정을 내린다
+rule-core-run-008-why = 검사가 rein.toml 의 `exit.undecided` 에 적힌 코드로 끝났다. 코드가 맞는지 틀렸는지 말하지 않은 것이다.
+rule-core-run-008-fix = 검사의 로그를 읽고 서버처럼 검사에 필요한 것을 되살린 뒤 다시 실행한다. 이것 때문에 코드를 고치지 않는다.
+
 rule-core-check-001-title = 선언한 검사가 모두 통과한다
 rule-core-check-001-why = 변경이 이 검사를 통과해야 한다고 저장소가 정했다.
 rule-core-check-001-fix = 검사의 로그를 읽고 코드를 고친다.
