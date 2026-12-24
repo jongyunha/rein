@@ -369,7 +369,6 @@ why-sarif-needs-results = sarif 를 쓰려면 results = {"{"} sarif = "..." {"}"
 why-results-need-sarif = results.sarif 를 쓰려면 sarif = {"{"} rule_prefix = "...", fail_on = ["error"] {"}"} 가 있어야 함
 why-results-both = results 에는 junit 과 test_results 중 하나만 적어야 함
 why-results-none = results 에는 junit, test_results, sarif 중 하나 이상을 적어야 함
-why-results-glob = 와일드카드는 파일 이름에만 쓸 수 있음. results 에 적힌 값: "{ $path }"
 why-results-outside = results 는 저장소 안의 파일이어야 함. 적힌 값: "{ $path }"
 why-results-git = results 는 .git 안을 가리킬 수 없음. 적힌 값: "{ $path }"
 why-exit-twice = 둘 이상의 목록에 있는 종료 코드: { $code }
@@ -436,6 +435,7 @@ why-not-checked-out = sparse checkout 에서 빠져 있음
 why-ignored = git 이 무시함
 why-in-git = git 폴더 안에 있음
 why-tracked = git 이 추적하므로 결과 파일이 아님
+why-no-result = 이 검사의 결과 파일이 아니라서 rein 이 지우지 않음: { $detail }
 why-no-file = 파일이 없음: { $path }
 why-case-link = 링크이거나 서브모듈임: { $path }
 why-case-no-folder = `repo` 에 적힌 폴더가 마지막 커밋에 없음: { $path }

@@ -1,0 +1,28 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "i18n/**",
+  "docs/design.md",
+  "docs/i18n-manifest.toml",
+  "docs/en/**",
+  "docs/ko/**",
+]
+
+[[criterion]]
+id = "AC-078"
+kind = "ensures"
+text = "results 의 폴더 자리에도 `*`, `?`, `**` 를 쓸 수 있다. 맞는 폴더의 결과를 모두 읽고, 실행하기 전에 지난 결과를 모두 지운다"
+verify = "test"
+
+[[criterion]]
+id = "AC-079"
+kind = "invariant"
+text = "폴더를 찾을 때 링크, `.git`, `.rein`, 다른 git 저장소 안으로는 들어가지 않는다. 그 안의 파일은 읽지도 지우지도 않는다"
+verify = "test"
+
+[[criterion]]
+id = "AC-080"
+kind = "invariant"
+text = "폴더 자리의 패턴에 맞는 파일 가운데 하나라도 git 이 추적하거나 결과 파일이 아니면 아무것도 지우지 않고 2 로 끝난다"
+verify = "test"

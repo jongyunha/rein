@@ -894,7 +894,13 @@ mod tests {
                 "results = { junit = \"{out_dir}/../../../r.xml\" }",
                 "r.xml",
             ),
-            ("results = { junit = \"*/r.xml\" }", "why-results-glob"),
+            ("results = { junit = \"a**/r.xml\" }", "why-double-star"),
+            ("results = { junit = \"**/../r.xml\" }", "why-dots"),
+            (
+                "results = { junit = \"*/{out_dir}/r.xml\" }",
+                "why-character",
+            ),
+            ("results = { junit = \"**/.git/r.xml\" }", "why-results-git"),
             ("results = { junit = \".git/r.xml\" }", ".git"),
             ("when_changed = [\"!a\"]", "when_changed"),
         ] {

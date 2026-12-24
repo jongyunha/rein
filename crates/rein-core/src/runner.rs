@@ -1,8 +1,9 @@
 //! Running one declared check with isolated outputs. Only results written by
 //! this very run are read; everything recorded is redacted first.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::{OsStr, OsString};
+use std::fs::DirEntry;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -17,6 +18,7 @@ use crate::config::{
 use crate::git::Git;
 use crate::junit::{TestCase, TestStatus, executed_count, parse_junit};
 use crate::outcome::{Detail, Finding, Location, Outcome, combine_all, foreign, in_check, why};
+use crate::pattern::PathPattern;
 use crate::process::{self, Exit, Spawn, resolve_program};
 use crate::redact::Redactor;
 use crate::rules;
@@ -276,13 +278,36 @@ fn execute(decl: &CheckDecl, ctx: &CheckContext, run: &mut CheckRun) -> Result<(
     let sarif = results.and_then(|r| r.sarif.as_deref());
     let sarif = sarif.map(declared).transpose()?;
 
-    for path in tests.iter().map(|(_, path)| path).chain(&sarif) {
-        path.clear(ctx.git).map_err(|(path, detail)| {
-            Finding::new(&rules::RUN_TOOL_ERROR, "run-stale-results-undeletable")
-                .param("check", &decl.id)
-                .param("path", shown(&path, ctx.git.root()))
-                .because(detail)
-        })?;
+    let parse_tests = |format: &TestFormat| match format {
+        TestFormat::Junit(_) => |bytes: &[u8]| parse_junit(bytes).map_err(|e| e.0),
+        TestFormat::Rein(_) => parse_test_results,
+    };
+    let root = ctx.git.root();
+    let base = PathBase { root, cwd: &cwd };
+    let read_sarif = |bytes: &[u8]| parse_sarif(bytes, &base);
+    let undeletable = |(path, detail): (PathBuf, Detail)| {
+        Finding::new(&rules::RUN_TOOL_ERROR, "run-stale-results-undeletable")
+            .param("check", &decl.id)
+            .param("path", shown(&path, root))
+            .because(detail)
+    };
+    // All of them are looked at before the first one goes.
+    let mut stale = vec![];
+    if let Some((format, path)) = &tests {
+        let parse = parse_tests(format);
+        stale.extend(
+            path.stale(ctx.git, |b| parse(b).map(drop))
+                .map_err(undeletable)?,
+        );
+    }
+    if let Some(path) = &sarif {
+        stale.extend(
+            path.stale(ctx.git, |b| read_sarif(b).map(drop))
+                .map_err(undeletable)?,
+        );
+    }
+    for path in stale {
+        std::fs::remove_file(&path).map_err(|e| undeletable((path, foreign(e))))?;
     }
 
     let stdout = out_dir.join("stdout.log");
@@ -333,20 +358,14 @@ fn execute(decl: &CheckDecl, ctx: &CheckContext, run: &mut CheckRun) -> Result<(
     }
 
     if let Some((format, path)) = &tests {
-        let parse = match format {
-            TestFormat::Junit(_) => |bytes: &[u8]| parse_junit(bytes).map_err(|e| e.0),
-            TestFormat::Rein(_) => parse_test_results,
-        };
-        for tests in read_results(decl, ctx, path, run, parse)? {
+        for tests in read_results(decl, ctx, path, run, parse_tests(format))? {
             run.tests.extend(tests);
         }
         run.test_count = executed_count(&run.tests);
     }
     if let Some(path) = &sarif {
-        let root = ctx.git.root();
-        let base = PathBase { root, cwd: &cwd };
         let mut all = SarifReport::default();
-        for report in read_results(decl, ctx, path, run, |bytes| parse_sarif(bytes, &base))? {
+        for report in read_results(decl, ctx, path, run, read_sarif)? {
             all.results.extend(report.results);
             all.knows_suppressions |= report.knows_suppressions;
         }
@@ -485,11 +504,24 @@ fn test_failed(decl: &CheckDecl, test: &TestCase, root: &Path) -> Finding {
     finding
 }
 
-/// A declared result path: one file, or a glob over the files of one folder.
+/// A declared result path: one file or a glob over files, in one folder or in
+/// all that a pattern matches.
 struct ResultPath {
+    /// The part of the folder that is written out.
     dir: PathBuf,
+    /// The rest of it, name by name.
+    below: Vec<Below>,
     name: String,
     glob: Option<GlobMatcher>,
+}
+
+enum Below {
+    /// `**`: any number of folders.
+    Any,
+    One {
+        text: String,
+        glob: GlobMatcher,
+    },
 }
 
 /// Whether the first run would delete a file that only has the name of a
@@ -537,9 +569,12 @@ impl ResultPath {
             Some(at) => (&template[..=at], &template[at + 1..]),
             None => ("", template),
         };
-        if is_glob(dir) {
-            return Err(why("why-results-glob").with("path", template));
-        }
+        // From the first name with a glob on, the folder is a pattern.
+        let glob_at = dir.find(['*', '?', '[']).unwrap_or(dir.len());
+        let below_at = dir[..glob_at].rfind(['/', '\\']).map_or(0, |at| at + 1);
+        let (dir, below) = dir.split_at(below_at);
+        let about = |detail| why("why-results").with("path", template).about(detail);
+        let below = Below::parse(below.strip_suffix('/').unwrap_or(below)).map_err(about)?;
         let expanded_dir = PathBuf::from(expand(dir, vars).map_err(unknown_placeholder)?);
         let expanded_name = expand(name, vars).map_err(unknown_placeholder)?;
         // rein deletes what this matches, so it must never point elsewhere.
@@ -550,58 +585,122 @@ impl ResultPath {
         if !inside || Path::new(&expanded_name).components().count() != 1 {
             return Err(why("why-results-outside").with("path", template));
         }
-        if is_git_data(&expanded_dir.join(&expanded_name)) {
+        let is_git = |b: &Below| matches!(b, Below::One { text, .. } if is_git_data(text.as_ref()));
+        if is_git_data(&expanded_dir.join(&expanded_name)) || below.iter().any(is_git) {
             return Err(why("why-results-git").with("path", template));
         }
         let glob = is_glob(name)
             .then(|| Glob::new(&expanded_name).map(|g| g.compile_matcher()))
             .transpose()
-            .map_err(|e| why("why-results").with("path", template).about(foreign(e)))?;
+            .map_err(|e| about(foreign(e)))?;
         Ok(ResultPath {
             dir: root.join(expanded_dir),
+            below,
             name: expanded_name,
             glob,
         })
     }
 
     fn display(&self) -> PathBuf {
-        self.dir.join(&self.name)
+        let below = self.below.iter().map(|below| match below {
+            Below::Any => "**",
+            Below::One { text, .. } => text,
+        });
+        self.dir.join(below.collect::<PathBuf>()).join(&self.name)
     }
 
     /// Existing files this path names, sorted.
     fn matches(&self) -> Result<Vec<PathBuf>, PathError> {
+        let mut files = vec![];
+        for folder in self.folders()? {
+            files.extend(self.matches_in(&folder)?);
+        }
+        files.sort();
+        Ok(files)
+    }
+
+    /// The folders that may hold such files. Links, git's and rein's own data
+    /// and other repositories are not entered: what is in there is not ours.
+    fn folders(&self) -> Result<Vec<PathBuf>, PathError> {
+        if self.below.is_empty() {
+            return Ok(vec![self.dir.clone()]);
+        }
+        let mut found = vec![];
+        // Each folder with the parts of the pattern that may come next.
+        let mut open = vec![(self.dir.clone(), self.with_empty_any(BTreeSet::from([0])))];
+        while let Some((dir, next)) = open.pop() {
+            let fail = |e| (dir.clone(), e);
+            for entry in entries(&dir).map_err(fail)? {
+                let name = entry.file_name();
+                let mut after = BTreeSet::new();
+                for at in &next {
+                    match self.below.get(*at) {
+                        Some(Below::Any) => drop(after.insert(*at)),
+                        Some(Below::One { glob, .. }) if glob.is_match(Path::new(&name)) => {
+                            after.insert(at + 1);
+                        }
+                        _ => {}
+                    }
+                }
+                let is_own = [".git", ".rein"]
+                    .iter()
+                    .any(|o| name.eq_ignore_ascii_case(o));
+                if after.is_empty() || is_own || !entry.file_type().map_err(fail)?.is_dir() {
+                    continue;
+                }
+                let folder = entry.path();
+                if folder.join(".git").symlink_metadata().is_err() {
+                    open.push((folder, self.with_empty_any(after)));
+                }
+            }
+            if next.contains(&self.below.len()) {
+                found.push(dir);
+            }
+        }
+        Ok(found)
+    }
+
+    /// `**` may stand for no folder at all.
+    fn with_empty_any(&self, mut next: BTreeSet<usize>) -> BTreeSet<usize> {
+        for (at, below) in self.below.iter().enumerate() {
+            if matches!(below, Below::Any) && next.contains(&at) {
+                next.insert(at + 1);
+            }
+        }
+        next
+    }
+
+    fn matches_in(&self, folder: &Path) -> Result<Vec<PathBuf>, PathError> {
         let Some(glob) = &self.glob else {
-            let path = self.display();
+            let path = folder.join(&self.name);
             return match std::fs::symlink_metadata(&path) {
                 Ok(_) => Ok(vec![path]),
                 Err(e) if is_absent(&e) => Ok(vec![]),
                 Err(e) => Err((path, e)),
             };
         };
-        let fail = |e| (self.dir.clone(), e);
-        let entries = match std::fs::read_dir(&self.dir) {
-            Ok(entries) => entries,
-            Err(e) if is_absent(&e) => return Ok(vec![]),
-            Err(e) => return Err(fail(e)),
-        };
+        let fail = |e| (folder.to_path_buf(), e);
         let mut files = vec![];
-        for entry in entries {
-            let entry = entry.map_err(fail)?;
+        for entry in entries(folder).map_err(fail)? {
             let is_dir = entry.file_type().map_err(fail)?.is_dir();
             if !is_dir && glob.is_match(Path::new(&entry.file_name())) {
                 files.push(entry.path());
             }
         }
-        files.sort();
         Ok(files)
     }
 
-    /// Deletes earlier results. Tracked files and git's own data are never
-    /// results, whatever the declaration says.
-    fn clear(&self, git: &Git) -> Result<(), (PathBuf, Detail)> {
+    /// Earlier results, to be deleted. Tracked files and git's own data are
+    /// never results, whatever the declaration says. A pattern for folders may
+    /// reach further than people think, so there `parse` has to agree.
+    fn stale(
+        &self,
+        git: &Git,
+        parse: impl Fn(&[u8]) -> Result<(), Detail>,
+    ) -> Result<Vec<PathBuf>, (PathBuf, Detail)> {
         let files = self.matches().map_err(|(p, e)| (p, foreign(e)))?;
         if files.is_empty() {
-            return Ok(());
+            return Ok(files);
         }
         // The folder may be reached through a link.
         let here = |e: std::io::Error| (self.dir.clone(), foreign(e));
@@ -612,8 +711,8 @@ impl ResultPath {
             return Err((self.dir.clone(), why("why-in-git")));
         }
         if let Some(dir) = inside {
-            let names = files.iter().filter_map(|f| f.file_name());
-            let relative: Vec<PathBuf> = names.map(|n| dir.join(n)).collect();
+            let below = files.iter().filter_map(|f| f.strip_prefix(&self.dir).ok());
+            let relative: Vec<PathBuf> = below.map(|path| dir.join(path)).collect();
             let tracked = git
                 .first_tracked(&relative)
                 .map_err(|e| (self.dir.clone(), foreign(e)))?;
@@ -621,10 +720,39 @@ impl ResultPath {
                 return Err((path.to_fs_path(git.root()), why("why-tracked")));
             }
         }
-        for path in files {
-            std::fs::remove_file(&path).map_err(|e| (path, foreign(e)))?;
+        for path in files.iter().filter(|_| !self.below.is_empty()) {
+            let parsed = std::fs::read(path).map_err(foreign);
+            parsed
+                .and_then(|bytes| parse(&bytes))
+                .map_err(|e| (path.clone(), why("why-no-result").about(e)))?;
         }
-        Ok(())
+        Ok(files)
+    }
+}
+
+impl Below {
+    fn parse(pattern: &str) -> Result<Vec<Below>, Detail> {
+        if pattern.is_empty() {
+            return Ok(vec![]);
+        }
+        PathPattern::parse(pattern)?;
+        let names = pattern.split('/').map(|name| match name {
+            "**" => Ok(Below::Any),
+            name => Ok(Below::One {
+                text: name.to_string(),
+                glob: Glob::new(name).map_err(foreign)?.compile_matcher(),
+            }),
+        });
+        names.collect()
+    }
+}
+
+/// What is in a folder; nothing if there is none.
+fn entries(folder: &Path) -> std::io::Result<Vec<DirEntry>> {
+    match std::fs::read_dir(folder) {
+        Ok(entries) => entries.collect(),
+        Err(e) if is_absent(&e) => Ok(vec![]),
+        Err(e) => Err(e),
     }
 }
 

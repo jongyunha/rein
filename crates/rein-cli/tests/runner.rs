@@ -206,7 +206,7 @@ fn result_paths_must_stay_simple_and_inside() {
     let victim = outside.path().join("r.xml");
     std::fs::write(&victim, "precious").unwrap();
     let absolute = victim.to_string_lossy().replace('\\', "/");
-    for path in ["*/r.xml", "../r.xml", absolute.as_str(), "{nope}/r.xml"] {
+    for path in ["a**/r.xml", "../r.xml", absolute.as_str(), "{nope}/r.xml"] {
         let c = run(&repo, &decl(CheckKind::Test, Some(path), &[]));
         assert_eq!(keys(&c), [("CORE-CFG-001", "cfg-invalid")], "{path}");
         assert_eq!(c.outcome, Outcome::Error);

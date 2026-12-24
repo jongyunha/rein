@@ -21,9 +21,13 @@ mod first_adoption {
     #[test]
     fn ac_075_reasons_are_in_the_chosen_language() {
         let check = "[[check]]\nid = \"repo:test\"\nprogram = \"true\"\n";
-        let glob = "kind = \"test\"\nresults = { junit = \"*/r.xml\" }\n";
+        let glob = "kind = \"test\"\nresults = { junit = \"a**/r.xml\" }\n";
         for (body, en, ko) in [
-            (format!("{check}{glob}"), "a glob is", "와일드카드는"),
+            (
+                format!("{check}{glob}"),
+                "whole path segment",
+                "혼자 있어야 함",
+            ),
             (
                 format!("{check}profile = []\n"),
                 "must not be empty",
