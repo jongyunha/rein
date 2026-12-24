@@ -217,6 +217,6 @@ rein verify full --mode commit
   번씩 실행해야 합니다.
 - 통과하지 못한 변경이 병합되지 않게 하려면 [GitHub](github.md) 문서를 보세요.
 - 실제 작업에 쓸 계약을 작성하려면 [계약](contracts.md) 문서를 보세요.
-- 사용하는 도구를 연결하려면 [설정](configuration.md) 문서와 [nextest](recipes/nextest.md),
-  [pytest](recipes/pytest.md) 예시를 보세요.
+- 사용하는 도구를 연결하려면 [설정](configuration.md) 문서와 [Gradle](recipes/gradle.md),
+  [nextest](recipes/nextest.md), [pytest](recipes/pytest.md) 예시를 보세요.
 - rein이 제대로 실행되지 않으면 `rein doctor`로 무엇이 빠졌는지 확인하세요.

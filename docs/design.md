@@ -277,7 +277,7 @@ comment = ["//", "/*…*/"]                           # 표지를 셀 때 걷어
 - `test_files` 에 맞는 파일이 하나도 없으면 3(`CORE-RUN-007`)이다. 오타가 탐지를 조용히 끄지 않게 한다. 정책만 바꾼 PR 에서도 본다. 병합된 뒤에 모두가 막히기 때문이다.
 - 문자열 안의 주석 기호도 주석으로 본다(rein 은 문법을 모른다).
 
-**레시피(문서):** "Kotest 저장소의 `rein.toml`", "pytest 저장소의 `rein.toml`" 같은 복사용 예시를 `docs/{en,ko}/recipes/` 에 둔다. 바이너리에 들어가지 않고 호환성을 약속하지 않는다. 외부 기여로 늘어난다. v0.1 레시피는 `nextest`(rein 자신)와 `pytest` 둘이다. 레시피의 `rein.toml` 은 같은 이름의 픽스처와 바이트까지 같고, CI 가 그 픽스처를 세 OS 에서 판정한다.
+**레시피(문서):** "Kotest 저장소의 `rein.toml`", "pytest 저장소의 `rein.toml`" 같은 복사용 예시를 `docs/{en,ko}/recipes/` 에 둔다. 바이너리에 들어가지 않고 호환성을 약속하지 않는다. 외부 기여로 늘어난다. v0.1 레시피는 `nextest`(rein 자신), `pytest`, `gradle`(Kotest 와 JUnit) 셋이다. 레시피의 `rein.toml` 은 같은 이름의 픽스처와 바이트까지 같고, CI 가 그 픽스처를 세 OS 에서 판정한다.
 
 ### 5.6 계약(Rattle 의 습관)
 
@@ -600,7 +600,7 @@ rein/
 ├── i18n/{en,ko}/*.ftl
 ├── schemas/*.json
 ├── redteam/<case>/      # case.patch + expect.toml, 픽스처 저장소 위에서 실행(5.10)
-├── fixtures/<name>/     # 작은 예제 저장소(nextest, pytest, 도구 지식 없는 셸 프로젝트)
+├── fixtures/<name>/     # 작은 예제 저장소(nextest, pytest, gradle, 도구 지식 없는 셸 프로젝트)
 ├── fixtures/run.sh      # 예제 하나가 정말 판정되는지: 통과, 실패, 1분 이내, 기준선
 ├── templates/{en,ko}/   # init 이 만드는 AGENTS.md, TRUST.md
 ├── templates/github/    # init --enforce github 이 만드는 워크플로와 ruleset
@@ -643,7 +643,7 @@ CI 매트릭스: OS 3종 × (시험, 액션, 픽스처 3개). `rein redteam` 은
 2. `summary.json`(5.4), `render`, 비밀값 가리기
 3. 명령: `init`(+ `--enforce github`), `verify dev|fast|full`, `contract new|status`, `escapes`, `rules`, `render`, `check self`, `redteam`, `schema`, `setup`, `doctor`(로컬)
 4. 검사 선언(프로그램+인자, 모노레포 범위, 종료 코드 매핑), JUnit 부분집합, SARIF 매핑
-5. 결과 형식 어댑터 3개(JUnit XML, rein 테스트 결과 JSON, SARIF), 선택 소스 표지, 레시피 2개(nextest, pytest)와 픽스처
+5. 결과 형식 어댑터 3개(JUnit XML, rein 테스트 결과 JSON, SARIF), 선택 소스 표지, 레시피 3개(nextest, pytest, gradle)와 픽스처
 6. 계약: 모든 변경의 연결, `chore`, 봇 PR 빈 커밋 연결, 병합된 계약 분리 PR, 계약만 담은 PR, 기준-테스트 짝
 7. 소유권과 CODEOWNERS 검사, 정책 입력 base 사본, 부트스트랩, 정책 복구
 8. 테스트 약화(실행 결과 기반), 탈출구 두 종류, 발생 건 단위 래칫, 별도 PR 예외

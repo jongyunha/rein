@@ -1,0 +1,22 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "fixtures/**",
+  "docs/**",
+  "README.md",
+  "README.ko.md",
+  ".github/workflows/ci.yml",
+]
+
+[[criterion]]
+id = "AC-081"
+kind = "ensures"
+text = "Gradle 레시피의 `skip` 은 Kotest 와 JUnit 에서 시험을 건너뛰거나 하나만 돌리는 표기를 찾고, 보통의 시험은 건드리지 않는다"
+verify = "test"
+
+[[criterion]]
+id = "AC-082"
+kind = "ensures"
+text = "Gradle 레시피의 `assertion` 은 Kotest 와 JUnit 의 단언을 찾고, 단언이 없는 시험은 찾지 않는다"
+verify = "test"

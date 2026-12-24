@@ -97,7 +97,8 @@ rein verify full
 - [계약](docs/ko/contracts.md): 계약을 쓰는 방법, 기준이 필요 없는 경우
 - [설정](docs/ko/configuration.md): `rein.toml`의 모든 항목
 - [GitHub](docs/ko/github.md): 판정을 통과해야만 병합되도록 설정하기
-- 도구별 예시: [nextest](docs/ko/recipes/nextest.md), [pytest](docs/ko/recipes/pytest.md)
+- 도구별 예시: [Gradle](docs/ko/recipes/gradle.md)(Kotest, JUnit),
+  [nextest](docs/ko/recipes/nextest.md), [pytest](docs/ko/recipes/pytest.md)
 - [판정을 어디까지 믿을 수 있는지](templates/ko/TRUST.md): rein이 확인하지 못하는 것
 - [기여하기](CONTRIBUTING.ko.md): 개발 방법과 취약점 신고
 

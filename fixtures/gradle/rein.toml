@@ -1,0 +1,38 @@
+rein = "=0.1.0"
+lang = "en"
+
+[ownership]
+# All of them can change what Gradle runs and reports.
+human = [
+  "gradlew",
+  "gradlew.bat",
+  "gradle/**",
+  "gradle.properties",
+  "**/*.gradle.kts",
+  "buildSrc/**",
+  "**/io/kotest/provided/**",
+]
+
+[[check]]
+id = "gradle:test"
+program = "./gradlew"
+# --continue: a failure in one module leaves the tests of the others running.
+# --no-build-cache: a cache would bring back old results.
+args = ["test", "--continue", "--no-build-cache"]
+kind = "test"
+results = { junit = "**/build/test-results/test/*.xml" }
+timeout = "10m"
+
+[markers]
+test_files = ["**/src/test/**/*.kt"]
+skip = [
+  # x… skips, f… runs nothing else.
+  '\b[xf]([Cc]ontext|[Gg]iven|[Ww]hen|[Tt]hen|[Aa]nd|test|describe|it|should|expect|feature|scenario)\s*[({]',
+  '(^|\()\s*"(!|f:)[^"]',
+  '\benabled(If|OrReasonIf)?\s*=([^=]|$)',
+  '@([\w.:]+[.:])?(Ignored?|DoNotDiscover|Requires(Tag|Platform)|(Disabled|Enabled)\w*)\b',
+  '\bassum(e|ing)[A-Z]\w*\(',
+  '\bTestAbortedException\b',
+]
+assertion = ['\bshould[A-Z]\w*', '\bassert\w*(<.+>)?\s*[({]', '\bfail\(']
+comment = ["//", "/*…*/"]

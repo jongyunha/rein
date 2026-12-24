@@ -727,7 +727,7 @@ mod local_setup {
     fn ac_062_recipes_are_what_ci_runs() {
         let (en, ko) = (recipes("en"), recipes("ko"));
         let names: Vec<&str> = en.keys().map(String::as_str).collect();
-        assert_eq!(names, ["nextest", "pytest"]);
+        assert_eq!(names, ["gradle", "nextest", "pytest"]);
         assert!(en.keys().eq(ko.keys()));
         let workflow = rein_root().join(".github/workflows/ci.yml");
         let workflow = std::fs::read_to_string(workflow).unwrap();
