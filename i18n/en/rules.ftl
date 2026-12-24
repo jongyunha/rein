@@ -62,7 +62,7 @@ rule-core-run-008-fix = Read the log of the check and bring back what it needs, 
 
 rule-core-check-001-title = Every declared check passes
 rule-core-check-001-why = The repository declared that a change must pass this check.
-rule-core-check-001-fix = Read the log of the check and correct the code.
+rule-core-check-001-fix = Read what the check said, below the finding or in its log, and correct the code.
 
 rule-core-sarif-001-title = Linters find nothing at the levels in `fail_on`
 rule-core-sarif-001-why = The repository declared that problems of this level must not be merged.

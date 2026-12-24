@@ -1,5 +1,6 @@
 //! The verdict record. Language neutral: people read it through
-//! `rein render`; only `raw_message` carries external tool text.
+//! `rein render`; only `raw_message` and `output` carry
+//! external tool text.
 
 use serde::{Deserialize, Serialize};
 

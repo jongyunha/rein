@@ -201,11 +201,11 @@ flowchart LR
 - `checks[]`: id, 프로그램과 인자, cwd, 종료 코드, 소요, 상태(pass|fail|error|skipped|timeout), 결과 파일
 - `contracts[]`: 연결된 계약, 연결 방법(새 계약 | 트레일러 | `--contract`)
 - `criteria[]`: (계약 ID, 기준 ID), 짝지어진 테스트, 상태
-- `findings[]`: `rule_id`, `severity`, `message_key`, `params`, 선택적 이유(`detail`: 같은 꼴의 `message_key`·`params`·`detail`. 도구와 운영체제의 글은 `why-raw` 의 `text`), 선택적 위치(`path`, `line`, `column`, 끝 위치), 외부 도구 원문 `raw_message`(번역하지 않는다)
+- `findings[]`: `rule_id`, `severity`, `message_key`, `params`, 선택적 이유(`detail`: 같은 꼴의 `message_key`·`params`·`detail`. 도구와 운영체제의 글은 `why-raw` 의 `text`), 선택적 위치(`path`, `line`, `column`, 끝 위치), 외부 도구 원문 `raw_message`(번역하지 않는다), 검사 출력의 끝 `output[]`(`log` 경로, `skipped_lines`, `text`). `output` 은 검사가 실패하거나 답을 내지 못했는데 테스트나 SARIF 결과가 이유를 말하지 않을 때만 있다. stderr 와 stdout 에서 각각 마지막 20줄이고, 가린 로그에서 제어 문자를 뺀 뒤 다시 가린다. 이유 같은 줄을 고르지는 않는다. rein 은 도구를 모른다
 - `escapes[]`: 래칫 대상 탈출구(5.9). 종류(`skipped-test`, `suppression`, `skip-marker`), 검사(`check_id`, 표지는 `null`), `id`(테스트 ID 또는 발생 건 ID), 상태(`accepted` 기준선이 받아들임, `waived` 예외, `new` 둘 다 아님). 억제와 표지에는 지금 자리(`location`)가, 표지에는 그 줄의 글(`text`, 비밀값을 가린 다음 자른다)이 더 있다. 억제된 결과의 줄은 비밀값 검사기가 찾은 것일 수 있어 글을 남기지 않는다. PR 고지는 여기 없고 효과 0 인 지적으로 `findings[]` 에 있다. 같은 사실을 두 곳에 두면 어긋난다
 - `exit_code`
 
-사람용 문장은 넣지 않는다(`raw_message` 제외). `rein render` 가 선택 언어로 만든다. 렌더링에 필요한 카탈로그 버전과 저장소 규칙 출처를 기록한다. 키가 없으면 규칙 ID 와 원문으로 떨어진다.
+사람용 문장은 넣지 않는다(`raw_message` 와 `output` 제외). `rein render` 가 선택 언어로 만든다. 렌더링에 필요한 카탈로그 버전과 저장소 규칙 출처를 기록한다. 키가 없으면 규칙 ID 와 원문으로 떨어진다.
 
 검사 명령과 출력은 기록 전에 비밀값으로 보이는 문자열을 가린다(`rein.toml` 에 선언한 환경 변수 값과 흔한 토큰 패턴).
 

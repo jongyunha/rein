@@ -236,8 +236,13 @@ env = ["DATABASE_URL"]
 |---|---|---|
 | `env` | Environment variables whose values never appear in what rein shows and records. A value of fewer than 4 characters is not hidden | none |
 
-Common tokens, such as those of GitHub, and private keys are always left out. This
-is a safety net. To look for secrets in your code, declare a check with a tool
+Common tokens, such as those of GitHub, and private keys are always left out.
+
+If a check fails and its result files do not say why, the verdict shows the last
+20 lines of its `stderr.log` and `stdout.log`, and so does `summary.json`. Name the
+secrets here that a check could print.
+
+This is a safety net. To look for secrets in your code, declare a check with a tool
 for that.
 
 ## `[[waiver]]`

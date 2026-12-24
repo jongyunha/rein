@@ -1,5 +1,9 @@
 //! Text from tools and from the change itself, made safe to show.
 
+use std::sync::LazyLock;
+
+use regex::Regex;
+
 /// Moves the cursor or reorders the line instead of being seen.
 pub fn is_hidden(c: char) -> bool {
     let reorders = matches!(
@@ -7,6 +11,20 @@ pub fn is_hidden(c: char) -> bool {
         '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}'
     ) || matches!(c, '\u{2066}'..='\u{2069}');
     c.is_control() || reorders || matches!(c, '\u{2028}' | '\u{2029}')
+}
+
+/// Colors and the like: ESC, `[`, parameters, and one letter.
+static CONTROL_SEQUENCES: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\x1b\[[0-?]*[ -/]*[@-~]").unwrap());
+
+/// The output of a tool as plain lines. A progress bar that is drawn over
+/// itself becomes one line for each time.
+pub fn plain(text: &str) -> String {
+    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    let text = text.replace('\t', "    ");
+    let mut text = CONTROL_SEQUENCES.replace_all(&text, "").into_owned();
+    text.retain(|c| c == '\n' || !is_hidden(c));
+    text
 }
 
 /// Nothing to read, whatever is in it. The schemas say the same.

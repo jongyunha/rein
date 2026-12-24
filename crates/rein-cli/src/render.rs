@@ -431,6 +431,15 @@ fn render_finding(finding: &Finding, cat: &Catalog) -> String {
     if let Some(line) = raw.lines().map(str::trim).find(|l| !l.is_empty()) {
         let _ = writeln!(out, "    {line}");
     }
+    for end in &finding.output {
+        let _ = writeln!(out, "    {}", one_line(&end.log));
+        if end.skipped_lines > 0 {
+            let _ = writeln!(out, "        ... (+{})", end.skipped_lines);
+        }
+        for line in end.text.lines() {
+            let _ = writeln!(out, "{}", format!("        {line}").trim_end());
+        }
+    }
     out
 }
 

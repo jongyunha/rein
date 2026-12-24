@@ -1,0 +1,29 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "i18n/**",
+  "schemas/**",
+  "docs/design.md",
+  "docs/i18n-manifest.toml",
+  "docs/en/**",
+  "docs/ko/**",
+]
+
+[[criterion]]
+id = "AC-095"
+kind = "ensures"
+text = "검사가 실패했는데 결과 파일이 이유를 말하지 않으면, 판정과 `summary.json` 의 지적에 `stderr.log` 와 `stdout.log` 의 마지막 20줄이 그 파일의 경로와 함께 있다. 빈 로그는 빼고, 줄인 줄 수를 말한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-096"
+kind = "ensures"
+text = "도구 오류, 판정 불가, 시간 초과, 결과 없음도 같은 출력을 보여 준다. 실패한 테스트나 SARIF 결과가 이유를 말하거나 검사가 통과하면 보여 주지 않는다"
+verify = "test"
+
+[[criterion]]
+id = "AC-097"
+kind = "invariant"
+text = "보여 주는 출력에는 가린 비밀값이 나오지 않는다. 제어 문자로 쪼갠 것도 마찬가지다. 출력의 어느 줄도 rein 이 하는 말처럼 줄 맨 앞에서 시작하지 않는다"
+verify = "test"
