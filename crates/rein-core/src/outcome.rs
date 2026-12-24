@@ -109,7 +109,8 @@ impl Location {
 }
 
 /// One language-neutral finding. Human text is rendered from
-/// `message_key` + `params`; only `raw_message` carries external tool text.
+/// `message_key` + `params`; only `raw_message` and `output` carry external
+/// tool text.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Finding {
     pub rule_id: String,
@@ -124,6 +125,9 @@ pub struct Finding {
     pub location: Option<Location>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw_message: Option<String>,
+    /// The end of what the check wrote, if nothing else says why it failed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub output: Vec<LogEnd>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub check_id: Option<String>,
 }
@@ -148,6 +152,7 @@ impl Finding {
             detail: None,
             location: None,
             raw_message: None,
+            output: vec![],
             check_id: None,
         }
     }
@@ -184,6 +189,15 @@ impl Finding {
         self.raw_message = Some(text.into());
         self
     }
+}
+
+/// The last lines of a log.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LogEnd {
+    pub log: String,
+    /// How many lines before `text` were left out.
+    pub skipped_lines: usize,
+    pub text: String,
 }
 
 /// Why something is wrong: a message of the catalog, like the finding itself.

@@ -74,6 +74,10 @@ impl Redactor {
         if let Some(raw) = &mut finding.raw_message {
             *raw = self.redact(raw);
         }
+        for end in &mut finding.output {
+            end.log = self.redact(&end.log);
+            end.text = self.redact(&end.text);
+        }
     }
 
     /// Rewrites the file only when something was masked. Bytes that are not

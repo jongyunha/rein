@@ -17,17 +17,22 @@ use crate::config::{
 };
 use crate::git::Git;
 use crate::junit::{TestCase, TestStatus, executed_count, parse_junit};
-use crate::outcome::{Detail, Finding, Location, Outcome, combine_all, foreign, in_check, why};
+use crate::outcome::{
+    Detail, Finding, Location, LogEnd, Outcome, combine_all, foreign, in_check, why,
+};
 use crate::pattern::PathPattern;
 use crate::process::{self, Exit, Spawn, resolve_program};
 use crate::redact::Redactor;
 use crate::rules;
 use crate::sarif::{Level, PathBase, SarifReport, SarifResult, parse_sarif};
 use crate::test_results::parse_test_results;
-use crate::text::visible;
+use crate::text::{is_blank, plain, visible};
 
 /// A linter that is new to a repository finds thousands.
 const MAX_LISTED: usize = 100;
+/// Of each log, below a check that failed. The log itself has everything.
+const MAX_LOG_LINES: usize = 20;
+const MAX_LOG_LINE_CHARS: usize = 400;
 
 #[derive(Clone, Debug)]
 pub struct RunDir {
@@ -173,7 +178,8 @@ pub fn run_check(decl: &CheckDecl, ctx: &CheckContext) -> CheckRun {
         decl.args.iter().map(redact).collect(),
         CheckStatus::Pass,
     );
-    if let Err(finding) = execute(decl, ctx, &mut run) {
+    if let Err(mut finding) = execute(decl, ctx, &mut run) {
+        finding.output = log_ends(&run, ctx);
         run.findings.push(finding);
     }
     for finding in &mut run.findings {
@@ -405,7 +411,9 @@ fn execute(decl: &CheckDecl, ctx: &CheckContext, run: &mut CheckRun) -> Result<(
     };
     if class == ExitClass::Fail && violations.is_empty() && from_sarif.is_empty() {
         let failed = if below == 0 {
-            Finding::new(&rules::CHECK_FAILED, "check-failed")
+            let mut failed = Finding::new(&rules::CHECK_FAILED, "check-failed");
+            failed.output = log_ends(run, ctx);
+            failed
         } else {
             Finding::new(&rules::CHECK_FAILED, "check-failed-below")
                 .param("count", below.to_string())
@@ -790,6 +798,36 @@ fn redacted_file(path: &Path, ctx: &CheckContext) -> Option<String> {
         return None;
     }
     Some(shown(path, ctx.git.root()))
+}
+
+/// What the check said last. Many tools warn on one stream and give the
+/// reason on the other, so it is both.
+fn log_ends(run: &CheckRun, ctx: &CheckContext) -> Vec<LogEnd> {
+    let logs = [&run.stderr_log, &run.stdout_log].into_iter().flatten();
+    logs.filter_map(|log| log_end(log, ctx)).collect()
+}
+
+fn log_end(log: &str, ctx: &CheckContext) -> Option<LogEnd> {
+    let bytes = std::fs::read(ctx.git.root().join(log)).ok()?;
+    // The log is redacted, but a secret with a color code in it is whole only
+    // now. Lines are cut last: the rest of a secret might not be known as one.
+    let text = ctx
+        .redactor
+        .redact(&plain(&String::from_utf8_lossy(&bytes)));
+    let lines: Vec<&str> = text.lines().map(str::trim_end).collect();
+    let first = lines.iter().position(|l| !is_blank(l))?;
+    let last = lines.iter().rposition(|l| !is_blank(l))?;
+    let start = first.max((last + 1).saturating_sub(MAX_LOG_LINES));
+    let cut = |line: &&str| match line.char_indices().nth(MAX_LOG_LINE_CHARS) {
+        Some((end, _)) => format!("{}…", &line[..end]),
+        None => line.to_string(),
+    };
+    let shown: Vec<String> = lines[start..=last].iter().map(cut).collect();
+    Some(LogEnd {
+        log: log.to_string(),
+        skipped_lines: start - first,
+        text: shown.join("\n"),
+    })
 }
 
 /// Relative to the repository with `/` separators when possible.

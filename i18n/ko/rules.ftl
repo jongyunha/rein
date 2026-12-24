@@ -62,7 +62,7 @@ rule-core-run-008-fix = 검사의 로그를 읽고 서버처럼 검사에 필요
 
 rule-core-check-001-title = 선언한 검사가 모두 통과한다
 rule-core-check-001-why = 변경이 이 검사를 통과해야 한다고 저장소가 정했다.
-rule-core-check-001-fix = 검사의 로그를 읽고 코드를 고친다.
+rule-core-check-001-fix = 지적 아래나 로그에서 검사가 남긴 말을 읽고 코드를 고친다.
 
 rule-core-sarif-001-title = 린터가 `fail_on` 수준으로 지적한 것이 없다
 rule-core-sarif-001-why = 이 수준의 문제는 병합하지 않는다고 저장소가 정했다.

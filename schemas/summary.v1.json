@@ -251,6 +251,31 @@
         "raw_message": {
           "type": "string"
         },
+        "output": {
+          "description": "The last lines of the logs of the check, if nothing else says why it failed",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "log",
+              "skipped_lines",
+              "text"
+            ],
+            "properties": {
+              "log": {
+                "type": "string"
+              },
+              "skipped_lines": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
         "check_id": {
           "type": "string"
         }
