@@ -7,7 +7,7 @@
 
 - `rein.toml`: 기본 브랜치에 있거나, 같은 PR에 포함되어야 합니다. [시작하기](getting-started.md)를
   참고하세요.
-- 정확한 rein 버전: `rein.toml`에 `rein = "=0.1.0"`처럼 적어야 합니다.
+- 정확한 rein 버전: `rein.toml`에 `rein = "=0.1.1"`처럼 적어야 합니다.
 - 공개 저장소 또는 유료 플랜: 무료 플랜의 비공개 저장소에서는 ruleset과 코드 소유자(CODEOWNERS)의
   필수 리뷰를 사용할 수 없습니다.
 - 에이전트용 계정: GitHub에서는 자신이 만든 PR을 승인할 수 없습니다. 사람이 에이전트의 PR을
@@ -85,7 +85,7 @@ rein이 리뷰할 사람을 지정한 CODEOWNERS를 요구하게 됩니다.
     ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
     fetch-depth: 0
     persist-credentials: false
-- uses: jongyunha/rein@v0.1.0
+- uses: jongyunha/rein@v0.1.1
 ```
 
 `ref`와 `fetch-depth`는 반드시 지정하세요. 지정하지 않으면 GitHub이 임시로 만든 병합 커밋을, 그것도

@@ -34,7 +34,7 @@ you. Read [what a verdict is worth](TRUST.md) before you rely on a `0`.
 
 ## Install
 
-There is no release yet. Until v0.1.0 is out, only this works, with Rust:
+There is no release yet. Until v0.1.1 is out, only this works, with Rust:
 
 ```sh
 cargo install --locked --git https://github.com/jongyunha/rein --bin rein rein-cli
@@ -57,7 +57,7 @@ irm https://github.com/jongyunha/rein/releases/latest/download/install.ps1 | iex
 Or with Rust, from the source:
 
 ```sh
-cargo install --locked --git https://github.com/jongyunha/rein --tag v0.1.0 --bin rein rein-cli
+cargo install --locked --git https://github.com/jongyunha/rein --tag v0.1.1 --bin rein rein-cli
 ```
 
 The scripts compare the download with its checksum, change no settings of your
@@ -65,7 +65,7 @@ shell, and say what to do if the folder is not on PATH. To also check who built
 it, you need the [GitHub CLI](https://cli.github.com), signed in:
 
 ```sh
-curl -fsSL https://github.com/jongyunha/rein/releases/latest/download/install.sh | REIN_VERSION=0.1.0 REIN_SIGNATURE=required sh
+curl -fsSL https://github.com/jongyunha/rein/releases/latest/download/install.sh | REIN_VERSION=0.1.1 REIN_SIGNATURE=required sh
 ```
 
 `cargo install rein` installs another program of the same name.

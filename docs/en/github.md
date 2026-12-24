@@ -7,7 +7,7 @@ gets into the main branch without a `0`.
 
 - `rein.toml` on the main branch, or in the same pull request: see
   [Getting started](getting-started.md).
-- An exact version in it, such as `rein = "=0.1.0"`.
+- An exact version in it, such as `rein = "=0.1.1"`.
 - A public repository, or a paid plan. On the free plan GitHub has no rulesets and
   no required reviews from code owners for private repositories.
 - An account of its own for the agent, if a person shall review its work. GitHub
@@ -86,7 +86,7 @@ needs these steps:
     ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
     fetch-depth: 0
     persist-credentials: false
-- uses: jongyunha/rein@v0.1.0
+- uses: jongyunha/rein@v0.1.1
 ```
 
 `ref` and `fetch-depth` are needed: GitHub checks out a merge that nobody wrote,

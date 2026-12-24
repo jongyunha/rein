@@ -248,7 +248,11 @@ mod install {
     }
 
     #[cfg(unix)]
-    const PROGRAM: &str = "#!/bin/sh\n[ \"$1\" = --version ] && echo rein 0.1.0\n";
+    const PROGRAM: &str = concat!(
+        "#!/bin/sh\n[ \"$1\" = --version ] && echo rein ",
+        env!("CARGO_PKG_VERSION"),
+        "\n"
+    );
 
     #[cfg(unix)]
     fn program(place: &Place, name: &str, text: &str) {
@@ -277,7 +281,7 @@ mod install {
         for text in [
             "#!/bin/sh\necho rein 9.9.9\n",
             "#!/bin/sh\necho hello\n",
-            "#!/bin/sh\necho rein 0.1.0\nexit 3\n",
+            &format!("#!/bin/sh\necho rein {VERSION}\nexit 3\n"),
         ] {
             let archive = pack(EXE, text.as_bytes());
             place.publish(&archive, &archive);
@@ -418,7 +422,7 @@ mod install {
         let mut shell = Command::new("sh");
         shell.args(["-c", &format!("{}\nrein --version", line.unwrap())]);
         with_path(&mut shell, &[]);
-        assert_eq!(said(&shell.output().unwrap()), "rein 0.1.0\n");
+        assert_eq!(said(&shell.output().unwrap()), format!("rein {VERSION}\n"));
     }
 
     /// Small systems have no `cmp`.

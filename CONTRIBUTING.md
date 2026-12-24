@@ -45,6 +45,22 @@ target/debug/rein redteam
 rein knows no language and no tool, and it stays that way. An example for another
 tool is welcome in `docs/en/recipes/` and `docs/ko/recipes/`.
 
+## Raise the version
+
+Repositories pin rein with `rein = "=…"`, and a pin only helps if two builds that
+judge differently have different versions. Raise the version with each change that
+a pinned repository would want to require: a new key, command or option, or another
+verdict. It takes two pull requests, as a change is judged by the version that the
+policy asks for:
+
+1. The version in `Cargo.toml`, and with it `Cargo.lock`, `fixtures/`, `redteam/`
+   and the pages. The tests name what is still missing. This can be the pull request
+   of the change itself.
+2. The version in `rein.toml`, and nothing else. Do it right after the first one is
+   merged: until then rein refuses to judge any other change.
+
+A person then tags the commit, which makes the draft of a release.
+
 ## Keep both languages together
 
 Texts of the program are in `i18n/en` and `i18n/ko`. A test fails if one of them

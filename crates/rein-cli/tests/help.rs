@@ -226,7 +226,7 @@ mod two_languages {
         let broken = TestRepo::new();
         broken.write("rein.toml", b"rein = \"=0.1.0\"\nlang = 1\n");
         broken.commit_all("broken");
-        // The ID of the run, and the hash of a commit.
+        // The ID of the run, the version, and the hash of a commit.
         let changing = r"\d{8}T\d{6}Z[0-9a-f-]*|\b[0-9a-f]{7}\b(-dirty)?";
         let changing = regex::Regex::new(changing).unwrap();
         for lang in LANGS {
@@ -234,6 +234,7 @@ mod two_languages {
                 let out = rein(r, lang, args);
                 let code = out.status.code().unwrap();
                 let said = text(&out.stdout) + &text(&out.stderr);
+                let said = said.replace(concat!("rein=", env!("CARGO_PKG_VERSION")), "rein=…");
                 let said = changing.replace_all(&said, "…");
                 format!("$ rein {}\n{said}[{code}]\n\n", args.join(" "))
             };

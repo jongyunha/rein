@@ -881,7 +881,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "rein-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "ctrlc",
@@ -902,7 +902,7 @@ dependencies = [
 
 [[package]]
 name = "rein-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "globset",
  "hex",
@@ -1453,7 +1453,7 @@ checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "hex",
  "sha2",

@@ -172,8 +172,10 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD' }}
         # Outside the checkout: commit mode rejects an untracked summary.json.
         run: '"$RUNNER_TEMP/judge/rein" verify full --mode commit --base "$BASE" --format json > "$RUNNER_TEMP/summary.json"'
+      # The rein of the change, which build-judge.sh has built: its rules have to
+      # block, and only its version fits the fixtures.
       - name: rein redteam
-        run: '"$RUNNER_TEMP/judge/rein" redteam'
+        run: target/debug/rein redteam
       - name: Show the verdict
         if: always()
         run: '"$RUNNER_TEMP/judge/rein" render "$RUNNER_TEMP/summary.json" || true'

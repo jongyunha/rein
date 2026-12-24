@@ -33,13 +33,13 @@ rein은 정직하지만 실수할 수 있는 에이전트를 위한 도구입니
 
 ## 설치
 
-아직 정식 릴리스가 없습니다. v0.1.0이 나오기 전에는 Rust로 직접 빌드해서 설치하세요.
+아직 정식 릴리스가 없습니다. v0.1.1이 나오기 전에는 Rust로 직접 빌드해서 설치하세요.
 
 ```sh
 cargo install --locked --git https://github.com/jongyunha/rein --bin rein rein-cli
 ```
 
-아래의 설치 방법과 GitHub 액션은 v0.1.0 릴리스 이후에 사용할 수 있습니다.
+아래의 설치 방법과 GitHub 액션은 v0.1.1 릴리스 이후에 사용할 수 있습니다.
 
 Linux와 macOS:
 
@@ -56,7 +56,7 @@ irm https://github.com/jongyunha/rein/releases/latest/download/install.ps1 | iex
 Rust로 소스에서 빌드:
 
 ```sh
-cargo install --locked --git https://github.com/jongyunha/rein --tag v0.1.0 --bin rein rein-cli
+cargo install --locked --git https://github.com/jongyunha/rein --tag v0.1.1 --bin rein rein-cli
 ```
 
 설치 스크립트는 내려받은 파일의 체크섬을 확인합니다. 셸 설정은 건드리지 않으며, 설치 폴더가
@@ -64,7 +64,7 @@ PATH에 없으면 어떻게 해야 하는지 알려 줍니다. 파일을 누가 
 [GitHub CLI](https://cli.github.com)를 설치하고 로그인한 다음 아래 명령을 실행하세요.
 
 ```sh
-curl -fsSL https://github.com/jongyunha/rein/releases/latest/download/install.sh | REIN_VERSION=0.1.0 REIN_SIGNATURE=required sh
+curl -fsSL https://github.com/jongyunha/rein/releases/latest/download/install.sh | REIN_VERSION=0.1.1 REIN_SIGNATURE=required sh
 ```
 
 `cargo install rein`을 실행하면 이름만 같은 다른 프로그램이 설치되니 주의하세요.
