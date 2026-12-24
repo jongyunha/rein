@@ -89,6 +89,8 @@ pub struct CheckContext<'a> {
     pub git: &'a Git,
     pub run_dir: &'a RunDir,
     pub changed_manifest: &'a Path,
+    /// The commit that `changed_manifest` is relative to.
+    pub merge_base: &'a str,
     pub redactor: &'a Redactor,
     pub path_env: Option<OsString>,
     pub interrupt: Option<&'static AtomicBool>,
@@ -196,7 +198,7 @@ pub(crate) fn check_templates(decl: &CheckDecl) -> Result<(), Detail> {
     // Only the shape matters, so any folder will do.
     let run_dir = Path::new("run");
     let vars = placeholders(&run_dir.join("checks").join("id"), &run_dir.join("changed"));
-    expand_args(decl, &vars)?;
+    expand_args(decl, &vars, "commit")?;
     for path in decl.results.iter().flat_map(Results::paths) {
         ResultPath::parse(path, &vars, run_dir, Path::new(""))?;
     }
@@ -212,12 +214,22 @@ fn placeholders(out_dir: &Path, changed_manifest: &Path) -> BTreeMap<&'static st
     ])
 }
 
-fn expand_args(decl: &CheckDecl, vars: &BTreeMap<&str, String>) -> Result<Vec<String>, Detail> {
-    let args = decl.args.iter().map(|a| expand(a, vars));
+/// The merge base is for arguments only: results are the same files whatever
+/// they are compared with.
+fn expand_args(
+    decl: &CheckDecl,
+    vars: &BTreeMap<&str, String>,
+    merge_base: &str,
+) -> Result<Vec<String>, Detail> {
+    let mut vars = vars.clone();
+    vars.insert("merge_base", merge_base.to_string());
+    let args = decl.args.iter().map(|a| expand(a, &vars));
     args.collect::<Result<_, _>>().map_err(unknown_placeholder)
 }
 
-/// Whether the change decides which files the check looks at.
+/// Whether the change decides which files the check looks at. `{merge_base}`
+/// does not count: a check may run all its tests and still want to know, and
+/// then nobody would miss the lost ones.
 pub(crate) fn reads_changed_files(decl: &CheckDecl) -> bool {
     let is_used = |arg: &String| arg.replace("{{", "").contains("{changed_files_manifest}");
     decl.args.iter().any(is_used)
@@ -267,7 +279,7 @@ fn execute(decl: &CheckDecl, ctx: &CheckContext, run: &mut CheckRun) -> Result<(
     let junit_dir = out_dir.join("junit");
     std::fs::create_dir_all(&junit_dir).map_err(|e| spawn_failed(foreign(e)))?;
     let vars = placeholders(&out_dir, ctx.changed_manifest);
-    let args = expand_args(decl, &vars).map_err(invalid)?;
+    let args = expand_args(decl, &vars, ctx.merge_base).map_err(invalid)?;
     run.args = args.iter().map(|a| ctx.redactor.redact(a)).collect();
     let declared = |path: &str| {
         ResultPath::parse(path, &vars, &ctx.run_dir.path, ctx.git.root()).map_err(invalid)
