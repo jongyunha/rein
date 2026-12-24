@@ -36,6 +36,7 @@ help-verify-value-fast = the fast checks
 help-verify-value-full = all checks
 help-verify-arg-mode = What is judged [default: commit if CI is set, else worktree]
 help-verify-arg-contracts = Link a merged contract before committing (worktree mode only)
+help-verify-arg-all = Judge the merged commit as a whole: every check, whatever changed
 help-contract = Write and look at the contracts that changes are judged by
 help-contract-new = Create contracts/<ID>/ from a template
 help-contract-new-arg-id = Lower case letters, digits and `-`

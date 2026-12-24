@@ -111,6 +111,7 @@ Options:
       --mode <MODE>      What is judged [default: commit if CI is set, else worktree] [values: worktree, commit]
       --base <REF>       Ref to compare with [default: the main branch of origin, else main or master]
       --contract <ID>    Link a merged contract before committing (worktree mode only)
+      --all              Judge the merged commit as a whole: every check, whatever changed
       --lang <TAG>       Language of human output (en, ko)
       --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
   -h, --help             Print help

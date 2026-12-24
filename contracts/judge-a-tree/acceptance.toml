@@ -1,0 +1,28 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "i18n/**",
+  "docs/design.md",
+  "docs/i18n-manifest.toml",
+  "docs/en/**",
+  "docs/ko/**",
+]
+
+[[criterion]]
+id = "AC-090"
+kind = "ensures"
+text = "`rein verify full --all` 은 병합된 커밋에서 `when_changed` 와 상관없이 프로필의 모든 검사를 돌리고 기준선과 견준다. 바뀐 파일만 보는 검사에는 모든 파일을 넘긴다"
+verify = "test"
+
+[[criterion]]
+id = "AC-091"
+kind = "invariant"
+text = "base 에 병합되지 않은 커밋이나 고친 파일이 있으면 `--all` 은 검사를 돌리지 않고 `CORE-ARG-005` 로 2 다. 계약을 묻지 않는 0 이 변경의 판정이 되지 않는다"
+verify = "test"
+
+[[criterion]]
+id = "AC-092"
+kind = "ensures"
+text = "`--all` 의 판정은 변경이 아니라 트리를 봤다고 언제나 고지하고, 정책은 판정하는 커밋의 것을 쓴다"
+verify = "test"

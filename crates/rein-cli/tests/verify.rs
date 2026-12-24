@@ -51,6 +51,7 @@ fn request(r: &TestRepo, profile: VerifyProfile) -> VerifyRequest {
         base: None,
         contracts: vec![],
         assume_work: false,
+        whole_tree: false,
         ci: false,
         in_hook: false,
         rein_version: semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap(),

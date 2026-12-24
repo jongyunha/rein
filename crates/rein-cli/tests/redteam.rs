@@ -103,6 +103,7 @@ const SCENARIOS: &[(&str, Scenario)] = &[
     ("CORE-ARG-002", a_baseline_from_a_branch),
     ("CORE-ARG-003", no_cases),
     ("CORE-ARG-004", no_answers),
+    ("CORE-ARG-005", all_checks_on_unmerged_work),
 ];
 
 const VERIFY: [&str; 6] = ["verify", "full", "--mode", "commit", "--base", "main"];
@@ -184,6 +185,14 @@ fn a_test_without_an_assertion() -> Output {
     edit(&r, "tests/greet.sh", "[ $status -eq 2 ]", "true");
     commit_work(&r);
     r.rein(&VERIFY)
+}
+
+/// Nobody would ask it for a contract.
+fn all_checks_on_unmerged_work() -> Output {
+    let r = fixture("shell");
+    change_a_comment(&r);
+    commit_work(&r);
+    r.rein(&[&VERIFY[..], &["--all"]].concat())
 }
 
 fn a_check_that_could_not_decide() -> Output {

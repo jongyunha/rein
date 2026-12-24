@@ -36,6 +36,7 @@ help-verify-value-fast = 빠른 검사
 help-verify-value-full = 모든 검사
 help-verify-arg-mode = 판정할 대상 [기본값: CI 가 설정돼 있으면 commit, 아니면 worktree]
 help-verify-arg-contracts = 커밋하기 전에 병합된 계약을 연결한다 (worktree 모드에서만)
+help-verify-arg-all = 바뀐 것과 상관없이, 병합된 커밋 전체를 모든 검사로 판정한다
 help-contract = 변경을 판정하는 기준인 계약을 쓰고 본다
 help-contract-new = 틀에서 contracts/<ID>/ 를 만든다
 help-contract-new-arg-id = 영어 소문자, 숫자, `-`

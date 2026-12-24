@@ -90,6 +90,20 @@ files, or if one of them holds no results. It does not look into links, `.git`,
 `.rein` and other git repositories. If a single module writes no results, the
 others still count; compared with the baseline its tests are then missing.
 
+### Before a release
+
+On the base branch nothing differs from the base, so every check with
+`when_changed` is left out there. This runs all of them:
+
+```sh
+rein verify full --all
+```
+
+It judges the commit that you are on as a whole, by the policy and the baselines
+in it. It asks for no contract, so rein refuses it with `2` if that commit is not
+merged or if files were changed. For a branch other than the default one, name it
+with `--base`.
+
 ### Placeholders
 
 | In `args` and `results` | Stands for |

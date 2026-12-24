@@ -38,6 +38,10 @@ pub struct VerifyRequest {
     /// Judge as if there were work even if nothing changed: every check runs,
     /// and linked contracts are held to their criteria.
     pub assume_work: bool,
+    /// Judge a merged commit as a whole and not a change: every check runs on
+    /// every file. Refused for anything that is not merged, because nothing
+    /// asks it for a contract.
+    pub whole_tree: bool,
     pub ci: bool,
     /// Called by git, whose variables name its own repository.
     pub in_hook: bool,
@@ -133,7 +137,17 @@ fn judge(
 
     let head = git.head().map_err(git_error)?;
     summary.head_sha = Some(head.clone());
-    let base = resolve_base(req.base.as_deref(), git, summary)?;
+    let mut base = resolve_base(req.base.as_deref(), git, summary)?;
+    if req.whole_tree {
+        if base.merge_base != head {
+            let name = summary.base_ref.clone().unwrap_or_default();
+            return Err(Finding::new(&rules::ARG_ALL, "arg-all-not-merged").param("base", name));
+        }
+        // The policy and the baselines are part of what is judged, and the
+        // base may have others by now.
+        base.sha.clone_from(&head);
+        summary.base_sha = Some(head.clone());
+    }
     let merge_base = base.merge_base;
     reject_hidden_paths(git)?;
     if req.mode == Mode::Commit {
@@ -146,6 +160,12 @@ fn judge(
     }
 
     let before = take_snapshot(git, &merge_base).map_err(snapshot_error)?;
+    if req.whole_tree && !before.changes.is_empty() {
+        let paths: Vec<String> = before.changes.iter().map(|c| c.path.display()).collect();
+        return Err(Finding::new(&rules::ARG_ALL, "arg-all-changed")
+            .param("count", paths.len().to_string())
+            .param("paths", listed(paths)));
+    }
     summary.content_hash = Some(before.content_hash.clone());
     // Informational only, so a failure here does not end the verdict.
     summary.patch_id = git.patch_id(&merge_base).ok().flatten();
@@ -226,7 +246,13 @@ fn judge(
         checks
     };
 
-    let changed: Vec<String> = before.changes.iter().map(|c| c.path.display()).collect();
+    let changed: Vec<String> = if req.whole_tree {
+        // A check that only looks at changed files would look at nothing.
+        let files = git.worktree_files().map_err(git_error)?;
+        files.iter().map(|path| path.display()).collect()
+    } else {
+        before.changes.iter().map(|c| c.path.display()).collect()
+    };
     let manifest = run_dir.path.join("changed-files.txt");
     let lines: String = changed.iter().map(|p| format!("{p}\n")).collect();
     std::fs::write(&manifest, lines).map_err(|e| unwritable(&manifest, &e))?;
@@ -240,9 +266,10 @@ fn judge(
         path_env: req.path_env.clone(),
         interrupt: req.interrupt,
     };
+    let runs_all = req.assume_work || req.whole_tree;
     for (decl, filter) in checks {
         let touched = |f: &PathPattern| before.changes.iter().any(|c| f.matches(&c.path));
-        let skip = !req.assume_work && !filter.is_empty() && !filter.iter().any(touched);
+        let skip = !runs_all && !filter.is_empty() && !filter.iter().any(touched);
         let run = if skip {
             skipped_check(decl, "skip-reason-not-changed")
         } else {
@@ -313,9 +340,13 @@ fn judge(
     }
     summary.escapes = escapes;
 
+    if req.whole_tree {
+        let note = Finding::new(&rules::NOTE_WHOLE_TREE, "note-whole-tree");
+        summary.findings.push(note.param("commit", &head));
+    }
     // Whoever committed on the base itself takes this for a pass.
     let passes = summary.findings.iter().all(|f| f.effect == Outcome::Pass);
-    if before.changes.is_empty() && !req.assume_work && passes {
+    if before.changes.is_empty() && !runs_all && passes {
         let base = summary.base_ref.clone().unwrap_or_default();
         let note = Finding::new(&rules::NOTE_NOTHING_CHANGED, "note-nothing-changed");
         summary.findings.push(note.param("base", base));

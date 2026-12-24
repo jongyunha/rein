@@ -168,6 +168,10 @@ rule-core-arg-004-title = `rein init` 은 필요한 답을 모두 얻고 파일�
 rule-core-arg-004-why = 짐작으로 만든 정책은 엉뚱한 것을 판정하면서도 맞아 보인다.
 rule-core-arg-004-fix = 메시지가 묻는 답을 주거나, 메시지가 가리키는 파일의 자리를 비운다.
 
+rule-core-arg-005-title = `--all` 은 병합된 것만 판정한다
+rule-core-arg-005-why = 이 판정은 계약을 묻지 않으므로, 아무도 동의하지 않은 변경이 통과할 수 있다.
+rule-core-arg-005-fix = `--all` 없이 변경을 판정한다. `--all` 은 base 브랜치나 태그에서, 고친 파일이 없을 때 쓴다.
+
 rule-core-note-001-title = rein.toml 이 rein 버전을 하나로 정하지 않는다
 rule-core-note-001-why = 다른 컴퓨터가 다른 버전으로 판정할 수 있고, CI 는 범위를 받지 않는다.
 rule-core-note-001-fix = "=0.1.0" 처럼 정확한 버전 하나로 고정한다.
@@ -239,3 +243,7 @@ rule-core-note-017-fix = 나온 줄이 전에 받아들인 바로 그 탈출구�
 rule-core-note-018-title = 판정할 변경이 없다
 rule-core-note-018-why = 커밋이 base 와 같거나 바꾼 것이 없다. 검사는 돌았을 수 있지만 계약은 묻지 않았다.
 rule-core-note-018-fix = 브랜치에서 작업하거나, `--base` 로 바꾸기 전의 커밋을 적는다.
+
+rule-core-note-019-title = 병합된 커밋 전체를 판정했다
+rule-core-note-019-why = `--all` 은 `when_changed` 와 상관없이 프로필의 모든 검사를 돌린다. 계약은 변경에 딸린 것이라 묻지 않았다.
+rule-core-note-019-fix = 할 일이 없다. 변경을 판정하려면 `--all` 을 뺀다.

@@ -111,6 +111,7 @@ $ rein verify --help
       --mode <MODE>      판정할 대상 [기본값: CI 가 설정돼 있으면 commit, 아니면 worktree] [고를 수 있는 값: worktree, commit]
       --base <REF>       견줄 ref [기본값: origin 의 기본 브랜치, 없으면 main, master 순서]
       --contract <ID>    커밋하기 전에 병합된 계약을 연결한다 (worktree 모드에서만)
+      --all              바뀐 것과 상관없이, 병합된 커밋 전체를 모든 검사로 판정한다
       --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
       --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
   -h, --help             도움말을 보여 준다
