@@ -44,6 +44,7 @@ junit = "{junit_dir}/a.xml"
 pass = [0]
 fail = [1]
 error = [2]
+undecided = [3]
 [[check]]
 id = "lint"
 program = "ruff"

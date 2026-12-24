@@ -29,6 +29,7 @@ run-spawn-failed = Check { $check } could not be started → { $detail }
 run-stale-results-undeletable = Check { $check }: old result file could not be deleted → { $path } ({ $detail })
 run-interrupted = Check { $check } was interrupted before it finished
 run-output-unwritable = Cannot write the verdict record → { $path } ({ $detail })
+run-undecided = Check { $check } says that it could not decide (exit code { $exit_code }) → its log says why
 run-timeout = Check { $check } timed out after { $timeout }
 run-results-missing = Check { $check } produced no result file → expected: { $path }
 run-results-invalid = Check { $check } wrote an unreadable result file → { $path } ({ $detail })
