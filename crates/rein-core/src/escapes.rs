@@ -524,6 +524,8 @@ mod tests {
             check_id: Some("t".into()),
             id: test.into(),
             state,
+            location: None,
+            text: None,
         };
         let waivers = [
             waiver("a", date(2027, 1, 31)),

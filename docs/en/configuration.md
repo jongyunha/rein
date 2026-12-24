@@ -164,6 +164,13 @@ comment = ["#"]
 At least one of `assertion` and `skip` has to be there. Single quotes keep the
 backslashes as they are.
 
+To see what your patterns find, run this. It shows the lines of each pattern, also
+of those that find nothing, and takes `rein.toml` as it is in your folder:
+
+```sh
+rein escapes --markers
+```
+
 ## `[rules]`
 
 ```toml

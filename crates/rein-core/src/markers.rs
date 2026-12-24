@@ -3,15 +3,19 @@
 //! after the comments were taken out.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use regex::Regex;
+use serde::Serialize;
 
 use crate::escape_baseline::Occurrence;
 use crate::git::Git;
 use crate::outcome::{Detail, Finding, foreign, why};
 use crate::pattern::PathPattern;
+use crate::policy::worktree_policy;
+use crate::redact::Redactor;
 use crate::rules;
-use crate::text::readings;
+use crate::text::{readings, visible};
 
 /// `[markers]` in rein.toml.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -185,23 +189,103 @@ fn quoted(before: &str, rest: &str) -> Option<usize> {
     None
 }
 
-/// Each line that `skip` matches in any reading, once.
+/// Each line that `skip` matches.
 pub fn skip_markers(source: &Source, markers: &Markers) -> Vec<Occurrence> {
-    let is_marker = |line: &str| markers.skip.iter().any(|p| p.is_in(line));
-    let mut found: BTreeMap<usize, &str> = BTreeMap::new();
+    let found = matches(source, &markers.comment, &markers.skip);
+    let occurrence = |(line, text): (u32, &str)| Occurrence {
+        path: source.path.clone(),
+        rule: "skip".to_string(),
+        line_text: text.to_string(),
+        line: Some(line),
+    };
+    found.into_iter().map(occurrence).collect()
+}
+
+/// The number and the text of each line that one of `patterns` matches in any
+/// reading, once.
+fn matches<'a>(
+    source: &'a Source,
+    comment: &[Comment],
+    patterns: &[LinePattern],
+) -> BTreeMap<u32, &'a str> {
+    let is_match = |line: &str| patterns.iter().any(|p| p.is_in(line));
+    let mut found = BTreeMap::new();
     for text in &source.readings {
-        let stripped = strip_comments(text, &markers.comment);
-        let lines = text.lines().zip(stripped.lines()).enumerate();
-        for (at, (line, _)) in lines.filter(|(_, (_, stripped))| is_marker(stripped)) {
+        let stripped = strip_comments(text, comment);
+        let lines = (1..).zip(text.lines().zip(stripped.lines()));
+        for (at, (line, _)) in lines.filter(|(_, (_, stripped))| is_match(stripped)) {
             found.entry(at).or_insert(line);
         }
     }
-    let occurrence = |line: &str| Occurrence {
-        path: source.path.clone(),
-        rule: "skip".to_string(),
-        line_text: line.to_string(),
+    found
+}
+
+/// What `[markers]` finds in the working tree, for trying its patterns.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct MarkersReport {
+    /// How many files `test_files` matches.
+    pub files: usize,
+    pub patterns: Vec<PatternMatches>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct PatternMatches {
+    /// Its key in `[markers]`.
+    pub kind: &'static str,
+    pub pattern: String,
+    pub lines: Vec<Match>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Match {
+    pub path: String,
+    pub line: u32,
+    pub text: String,
+}
+
+/// By rein.toml as it is here, not as it is on the base. `None` if it
+/// declares no `[markers]`.
+pub fn markers_report(start_dir: &Path) -> Result<Option<MarkersReport>, Finding> {
+    let mut redactor = Redactor::new(vec![]);
+    let result = search(start_dir, &mut redactor);
+    result.map_err(|mut finding| {
+        redactor.redact_finding(&mut finding);
+        finding
+    })
+}
+
+fn search(start_dir: &Path, redactor: &mut Redactor) -> Result<Option<MarkersReport>, Finding> {
+    let git = Git::discover(start_dir).map_err(|e| e.to_finding())?;
+    let config = worktree_policy(&git)?.config;
+    let secrets = config.redact.env.iter();
+    *redactor = Redactor::new(secrets.filter_map(|n| std::env::var(n).ok()).collect());
+    let Some(markers) = config.markers else {
+        return Ok(None);
     };
-    found.into_values().map(occurrence).collect()
+    let sources = read_sources(&git, &markers)?;
+    let kinds = [("skip", &markers.skip), ("assertion", &markers.assertion)];
+    let patterns = kinds
+        .into_iter()
+        .flat_map(|(kind, patterns)| patterns.iter().map(move |p| (kind, p)));
+    let patterns = patterns.map(|(kind, pattern)| {
+        let of_source = |source| {
+            let found = matches(source, &markers.comment, std::slice::from_ref(pattern));
+            found.into_iter().map(|(line, text)| Match {
+                path: redactor.redact(&source.path),
+                line,
+                text: redactor.redact_line(&visible(text.trim())),
+            })
+        };
+        PatternMatches {
+            kind,
+            pattern: redactor.redact(pattern.0.as_str()),
+            lines: sources.iter().flat_map(of_source).collect(),
+        }
+    });
+    Ok(Some(MarkersReport {
+        files: sources.len(),
+        patterns: patterns.collect(),
+    }))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -447,13 +531,14 @@ mod tests {
             readings: vec!["@Skip xit(1) // why\nit(2) // @Skip\n  xit(3)\n".into()],
         };
         let found = skip_markers(&source, &markers(&["@Skip", r"\bxit\("]));
-        let expected = |line_text: &str| Occurrence {
+        let expected = |line: u32, line_text: &str| Occurrence {
             path: "tests/a b.x".into(),
             rule: "skip".into(),
             line_text: line_text.into(),
+            line: Some(line),
         };
         // With the comment: the reason may not change unseen.
-        let expected = [expected("@Skip xit(1) // why"), expected("  xit(3)")];
+        let expected = [expected(1, "@Skip xit(1) // why"), expected(3, "  xit(3)")];
         assert_eq!(found, expected);
         assert_eq!(skip_markers(&source, &markers(&[])), []);
     }

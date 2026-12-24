@@ -13,7 +13,7 @@ use crate::baseline::{Baseline, CheckTests, moves};
 use crate::config::{CheckDecl, CheckKind, Waiver};
 use crate::escape_ratchet::{markers, sources_gone, suppressions};
 use crate::markers::Source;
-use crate::outcome::{Finding, Outcome, listed};
+use crate::outcome::{Finding, Location, Outcome, listed};
 use crate::policy::{Policy, PolicySource};
 use crate::rules::{self, RuleDef};
 use crate::runner::{CheckRun, CheckStatus, reads_changed_files};
@@ -64,6 +64,12 @@ pub struct Escape {
     /// As baselines and waivers name it.
     pub id: String,
     pub state: EscapeState,
+    /// Where it is now. A test has no such place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<Location>,
+    /// The line of a marker, for people.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
 }
 
 /// Takes the place of a check ID where there is none.
@@ -195,6 +201,8 @@ fn compare(
         } else {
             EscapeState::Accepted
         },
+        location: None,
+        text: None,
     }));
 
     let Some(baseline) = baseline else {

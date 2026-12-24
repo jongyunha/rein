@@ -168,6 +168,7 @@ Usage: rein escapes [OPTIONS]
 Options:
       --base <REF>       Ref to compare with [default: the main branch of origin, else main or master]
       --update-baseline  Run every test check and rewrite the test baseline; only where the code equals the base branch, or in the change that brings the first rein.toml
+      --markers          Show each line that the patterns of `[markers]` find, by rein.toml as it is here; runs nothing
       --lang <TAG>       Language of human output (en, ko)
       --format <FORMAT>  Output format on stdout [default: human] [values: human, json]
   -h, --help             Print help

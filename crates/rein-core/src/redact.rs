@@ -11,6 +11,7 @@ use crate::text::visible;
 
 const MASK: &str = "[REDACTED]";
 const MIN_SECRET_CHARS: usize = 4;
+const MAX_LINE_CHARS: usize = 160;
 
 static TOKENS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
@@ -51,6 +52,16 @@ impl Redactor {
             out = out.replace(value, MASK);
         }
         TOKENS.replace_all(&out, MASK).into_owned()
+    }
+
+    /// For a line that people only need to recognize. Cut first, the rest of
+    /// a secret might not be known as one.
+    pub fn redact_line(&self, line: &str) -> String {
+        let line = self.redact(line);
+        match line.char_indices().nth(MAX_LINE_CHARS) {
+            Some((end, _)) => format!("{}…", &line[..end]),
+            None => line,
+        }
     }
 
     pub fn redact_finding(&self, finding: &mut Finding) {

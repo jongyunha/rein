@@ -412,6 +412,14 @@
             "new"
           ],
           "description": "accepted: in the baseline. waived: under a waiver. new: neither."
+        },
+        "location": {
+          "$ref": "#/$defs/location",
+          "description": "Where a marker or a suppressed result is now."
+        },
+        "text": {
+          "type": "string",
+          "description": "The line of a skip marker, masked and then cut. Never that of a suppressed result, which may be a secret."
         }
       }
     },

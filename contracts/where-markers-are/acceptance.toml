@@ -1,0 +1,29 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "i18n/**",
+  "schemas/**",
+  "docs/design.md",
+  "docs/i18n-manifest.toml",
+  "docs/en/**",
+  "docs/ko/**",
+]
+
+[[criterion]]
+id = "AC-083"
+kind = "ensures"
+text = "새 표지를 막는 지적과 `rein escapes` 는 표지의 ID 아래에 파일, 줄 번호, 그 줄의 글을 보이고 `summary.json` 에도 남긴다. ID 는 그대로다"
+verify = "test"
+
+[[criterion]]
+id = "AC-084"
+kind = "invariant"
+text = "보이는 글은 비밀값을 가린 다음에 자르고, 억제된 린트 결과는 글 없이 줄 번호만 보인다"
+verify = "test"
+
+[[criterion]]
+id = "AC-085"
+kind = "ensures"
+text = "`rein escapes --markers` 는 검사를 돌리지 않고 작업 폴더의 `[markers]` 로 패턴마다 맞는 줄을 보인다. 맞는 줄이 없는 패턴도 나온다"
+verify = "test"

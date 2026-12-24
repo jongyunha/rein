@@ -41,6 +41,8 @@ pub struct Occurrence {
     pub path: String,
     pub rule: String,
     pub line_text: String,
+    /// Not part of what it is known by.
+    pub line: Option<u32>,
 }
 
 /// Every escape that is there now is in exactly one of these.
@@ -110,8 +112,13 @@ pub(crate) fn is_escape_id(id: &str) -> bool {
     parts(id).is_some()
 }
 
-/// A stable ID for each. Equal ones are numbered from the second on.
+/// A stable ID for each.
 pub fn escape_ids(found: &[Occurrence]) -> BTreeSet<String> {
+    by_id(found).into_keys().collect()
+}
+
+/// Each under its ID. Equal ones are numbered from the second on.
+pub(crate) fn by_id(found: &[Occurrence]) -> BTreeMap<String, &Occurrence> {
     let mut seen: BTreeMap<String, usize> = BTreeMap::new();
     let ids = found.iter().map(|o| {
         let words: Vec<&str> = o.line_text.split_whitespace().collect();
@@ -120,10 +127,11 @@ pub fn escape_ids(found: &[Occurrence]) -> BTreeSet<String> {
         let id = format!("{place} {}", &hash[..HASH_LENGTH]);
         let count = seen.entry(id.clone()).or_default();
         *count += 1;
-        match count {
+        let id = match count {
             1 => id,
             n => format!("{id}#{n}"),
-        }
+        };
+        (id, o)
     });
     ids.collect()
 }
@@ -198,6 +206,7 @@ mod tests {
             path: path.into(),
             rule: rule.into(),
             line_text: line.into(),
+            line: None,
         }
     }
 
@@ -261,6 +270,7 @@ mod tests {
                 path: path.to_string(),
                 rule: "R".to_string(),
                 line_text: line.to_string(),
+                line: None,
             };
             escape_ids(&[one]).into_iter().next().unwrap()
         };

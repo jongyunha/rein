@@ -302,6 +302,13 @@ fn judge(
     summary.findings.extend(findings);
     for escape in &mut escapes {
         escape.id = redactor.redact(&escape.id);
+        if let Some(place) = &mut escape.location {
+            place.path = redactor.redact(&place.path);
+        }
+        escape.text = escape
+            .text
+            .as_deref()
+            .map(|text| redactor.redact_line(text));
     }
     summary.escapes = escapes;
 

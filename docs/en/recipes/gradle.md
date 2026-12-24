@@ -102,6 +102,7 @@ comment = ["//", "/*…*/"]
   started with rein goes into the baseline.
 - The patterns see one line at a time. `enabled =` may also be a parameter of your
   own code. If that gets in the way, narrow the pattern: `rein.toml` is yours.
+  `rein escapes --markers` shows what each pattern finds.
 - A build file can leave tests out. That is why people own all of them, also in
   the modules. With Groovy use `**/*.gradle` instead of `**/*.gradle.kts`.
 - `test_files` names Kotlin only. For tests in Java add `**/src/test/**/*.java`.
