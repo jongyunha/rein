@@ -1,0 +1,22 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "schemas/**",
+  "docs/design.md",
+  "docs/i18n-manifest.toml",
+  "docs/en/**",
+  "docs/ko/**",
+]
+
+[[criterion]]
+id = "AC-088"
+kind = "ensures"
+text = "`args` 의 `{merge_base}` 는 rein 이 견주는 커밋의 전체 ID 다. `summary.json` 의 `merge_base_sha` 와 같고 `--base` 를 따른다"
+verify = "test"
+
+[[criterion]]
+id = "AC-089"
+kind = "invariant"
+text = "`{merge_base}` 를 쓰는 테스트 검사도 사라진 테스트를 본다. `results` 에 적으면 2 로 거부한다"
+verify = "test"

@@ -73,7 +73,7 @@
           "items": {
             "type": "string"
           },
-          "description": "May contain {out_dir}, {junit_dir} and {changed_files_manifest}."
+          "description": "May contain {out_dir}, {junit_dir}, {changed_files_manifest} and {merge_base}."
         },
         "cwd": {
           "type": "string",
