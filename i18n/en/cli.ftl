@@ -44,6 +44,7 @@ help-contract-status = Show linked contracts and open criteria; runs nothing, ju
 help-contract-status-arg-contracts = Link a merged contract before committing
 help-escapes = Show skipped tests, waivers and notes; judges nothing
 help-escapes-arg-update-baseline = Run every test check and rewrite the test baseline; only where the code equals the base branch, or in the change that brings the first rein.toml
+help-escapes-arg-markers = Show each line that the patterns of `[markers]` find, by rein.toml as it is here; runs nothing
 help-check = Look at the policy itself; runs none of its checks
 help-check-self = Whether rein.toml, baselines, waivers, owners and rules.md fit together
 help-rules = List the rules in force, or explain one

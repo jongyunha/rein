@@ -86,6 +86,8 @@ enum Command {
         base: Option<String>,
         #[arg(long)]
         update_baseline: bool,
+        #[arg(long, conflicts_with_all = ["base", "update_baseline"])]
+        markers: bool,
     },
     #[command(subcommand)]
     Check(CheckCommand),
@@ -217,9 +219,12 @@ pub fn run() -> i32 {
         Command::Escapes {
             base,
             update_baseline,
+            markers,
         } => {
             let format = cli.output.format;
-            if update_baseline {
+            if markers {
+                escapes_cmd::markers(format, &cat)
+            } else if update_baseline {
                 let req = request(VerifyProfile::Full, None, base, vec![]);
                 escapes_cmd::update(&req, format, &cat)
             } else {

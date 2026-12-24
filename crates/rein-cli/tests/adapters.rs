@@ -125,6 +125,7 @@ fn escape(path: &str, rule: &str, line: &str) -> String {
         path: path.into(),
         rule: format!("RUFF-{rule}"),
         line_text: line.into(),
+        line: None,
     };
     escape_ids(&[found]).pop_first().unwrap()
 }
@@ -159,6 +160,7 @@ fn marker(path: &str, line: &str) -> String {
         path: path.into(),
         rule: "skip".into(),
         line_text: line.into(),
+        line: None,
     };
     escape_ids(&[found]).pop_first().unwrap()
 }
@@ -384,9 +386,13 @@ mod adapters {
         let violation = finding(&s, "escape-suppressed");
         assert_eq!(violation["rule_id"], "CORE-ESC-001");
         assert_eq!(violation["params"]["escapes"], json!(new));
-        let entry = |id: &str, state: &str| json!({"kind": "suppression", "check_id": "lint", "id": id, "state": state});
+        let entry = |id: &str, state: &str, line: u32| {
+            let place = json!({"path": "a.py", "line": line});
+            json!({"kind": "suppression", "check_id": "lint", "id": id, "state": state,
+                   "location": place})
+        };
         let old = escape("a.py", "E1", "one");
-        let expected = json!([entry(&old, "accepted"), entry(&new, "new")]);
+        let expected = json!([entry(&old, "accepted", 1), entry(&new, "new", 2)]);
         assert_eq!(s["escapes"], expected);
 
         // The message says what a waiver needs.
@@ -407,7 +413,7 @@ mod adapters {
         let (code, s) = with_lint(&r, &both);
         assert_eq!((code, found(&s)), (0, vec!["note-waived"]));
         assert_eq!(finding(&s, "note-waived")["params"]["covers"], json!(new));
-        let expected = json!([entry(&old, "accepted"), entry(&new, "waived")]);
+        let expected = json!([entry(&old, "accepted", 1), entry(&new, "waived", 2)]);
         assert_eq!(s["escapes"], expected);
         merged(&r, || waiver("2020-01-01"));
         let (code, s) = with_lint(&r, &both);
@@ -529,8 +535,15 @@ mod adapters {
         let violation = finding(&s, "escape-skip-marker");
         assert_eq!(violation["rule_id"], "CORE-ESC-002");
         assert_eq!(violation["params"]["escapes"], json!(new));
-        let entry = |id: &str, state: &str| json!({"kind": "skip-marker", "check_id": null, "id": id, "state": state});
-        let expected = json!([entry(&old, "accepted"), entry(&new, "new")]);
+        let entry = |id: &str, state: &str, path: &str, line: u32, text: &str| {
+            let place = json!({"path": path, "line": line});
+            json!({"kind": "skip-marker", "check_id": null, "id": id, "state": state,
+                   "location": place, "text": text})
+        };
+        let expected = json!([
+            entry(&old, "accepted", "tests/a.x", 2, "@Skip one"),
+            entry(&new, "new", "tests/b/new.x", 1, "@Skip two"),
+        ]);
         assert_eq!(s["escapes"], expected);
 
         let policy = std::fs::read_to_string(r.path().join("rein.toml")).unwrap();

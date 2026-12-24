@@ -9,8 +9,9 @@ use rein_core::contract::ContractKind;
 use rein_core::criteria::CriterionStatus;
 use rein_core::escapes::{EscapesReport, SourceUpdate, Update};
 use rein_core::link::LinkMethod;
+use rein_core::markers::MarkersReport;
 use rein_core::outcome::{Detail, Finding, Outcome};
-use rein_core::ratchet::{EscapeState, MARKERS, today, waiver_finding};
+use rein_core::ratchet::{Escape, EscapeState, MARKERS, today, waiver_finding};
 use rein_core::runner::{CheckRun, CheckStatus};
 use rein_core::snapshot::Mode;
 use rein_core::status::StatusReport;
@@ -58,7 +59,7 @@ pub fn render_human(summary: &Summary, cat: &Catalog) -> String {
     }
     out.push_str(&render_contracts(summary, cat));
     for finding in &summary.findings {
-        out.push_str(&render_finding(finding, cat));
+        out.push_str(&render_with_places(finding, &summary.escapes, cat));
     }
     let verdict = if summary.profile == VerifyProfile::Dev && summary.exit_code == 0 {
         "verdict-dev".to_string()
@@ -154,7 +155,12 @@ pub(crate) fn render_escapes(report: &EscapesReport, cat: &Catalog) -> String {
             [cat.render(state, &none), source, one_line(&e.id)]
         })
         .collect();
-    out.push_str(&table(&rows));
+    for (row, escape) in table(&rows).lines().zip(&report.escapes) {
+        let _ = writeln!(out, "{row}");
+        if let Some(place) = place(escape) {
+            let _ = writeln!(out, "        {place}");
+        }
+    }
     if !report.unmeasured.is_empty() {
         let checks = params(&[("checks", &report.unmeasured.join(", "))]);
         out.push_str(&(cat.render("escapes-unmeasured", &checks) + "\n"));
@@ -166,7 +172,7 @@ pub(crate) fn render_escapes(report: &EscapesReport, cat: &Catalog) -> String {
         out.push_str(&render_finding(&waiver_finding(waiver, today), cat));
     }
     for finding in &report.notes {
-        out.push_str(&render_finding(finding, cat));
+        out.push_str(&render_with_places(finding, &report.escapes, cat));
     }
     out.push_str(&match &report.evidence {
         Some(evidence) => {
@@ -180,6 +186,46 @@ pub(crate) fn render_escapes(report: &EscapesReport, cat: &Catalog) -> String {
         None => cat.render("contract-status-no-evidence", &none),
     });
     out.push('\n');
+    printable(out)
+}
+
+/// Such as `a/b.x:3: the line`, or only the first part.
+fn place(escape: &Escape) -> Option<String> {
+    let location = escape.location.as_ref()?;
+    let place = format!("{}:{}", location.path, location.line?);
+    let text = escape.text.as_deref();
+    Some(one_line(&match text {
+        Some(text) => format!("{place}: {text}"),
+        None => place,
+    }))
+}
+
+/// More than these say nothing new about a pattern; JSON has them all.
+const MAX_MATCHES: usize = 20;
+
+pub(crate) fn render_markers(report: Option<&MarkersReport>, cat: &Catalog) -> String {
+    let Some(report) = report else {
+        return cat.render("markers-undeclared", &params(&[])) + "\n";
+    };
+    let mut out = String::new();
+    for found in &report.patterns {
+        let count = found.lines.len();
+        let values = params(&[
+            ("kind", found.kind),
+            ("pattern", &found.pattern),
+            ("count", &count.to_string()),
+        ]);
+        out.push_str(&(cat.render("markers-pattern", &values) + "\n"));
+        for m in found.lines.iter().take(MAX_MATCHES) {
+            let line = format!("{}:{}: {}", m.path, m.line, m.text);
+            let _ = writeln!(out, "    {}", one_line(&line));
+        }
+        if count > MAX_MATCHES {
+            let _ = writeln!(out, "    ... (+{})", count - MAX_MATCHES);
+        }
+    }
+    let files = params(&[("count", &report.files.to_string())]);
+    out.push_str(&(cat.render("markers-searched", &files) + "\n"));
     printable(out)
 }
 
@@ -340,6 +386,24 @@ pub(crate) fn render_detail(detail: &Detail, cat: &Catalog) -> String {
     let inner = detail.detail.as_ref().map(|d| render_detail(d, cat));
     values.extend(inner.map(|text| ("detail".to_string(), text)));
     cat.render(&detail.message_key, &values)
+}
+
+/// With the place of each escape below its ID, which stays alone on its
+/// line, to be copied into a waiver.
+fn render_with_places(finding: &Finding, escapes: &[Escape], cat: &Catalog) -> String {
+    let mut finding = finding.clone();
+    if let Some(ids) = finding.params.get_mut("escapes") {
+        let with_place = |id: &str| {
+            let mut escapes = escapes.iter();
+            let found = escapes.find(|e| e.id == id && e.check_id == finding.check_id);
+            match found.and_then(place) {
+                Some(place) => format!("{id}\n    {place}"),
+                None => id.to_string(),
+            }
+        };
+        *ids = ids.lines().map(with_place).collect::<Vec<_>>().join("\n");
+    }
+    render_finding(&finding, cat)
 }
 
 fn render_finding(finding: &Finding, cat: &Catalog) -> String {

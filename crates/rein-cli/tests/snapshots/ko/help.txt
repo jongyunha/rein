@@ -168,6 +168,7 @@ $ rein escapes --help
 옵션:
       --base <REF>       견줄 ref [기본값: origin 의 기본 브랜치, 없으면 main, master 순서]
       --update-baseline  테스트 검사를 모두 돌려 테스트 기준선을 다시 쓴다. 코드가 base 브랜치와 같을 때, 또는 rein.toml 을 처음 넣는 변경에서만 된다
+      --markers          `[markers]` 의 패턴에 걸리는 줄을 모두 보여 준다. 지금 작업 폴더의 rein.toml 을 쓰고 아무것도 돌리지 않는다
       --lang <TAG>       사람이 읽는 출력의 언어 (en, ko)
       --format <FORMAT>  stdout 의 출력 형식 [기본값: human] [고를 수 있는 값: human, json]
   -h, --help             도움말을 보여 준다

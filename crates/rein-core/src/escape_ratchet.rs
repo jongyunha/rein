@@ -5,15 +5,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::config::{CheckDecl, SarifRules, stays_inside};
-use crate::escape_baseline::{EscapeBaseline, Occurrence, compare_escapes, escape_ids};
+use crate::escape_baseline::{EscapeBaseline, Occurrence, by_id, compare_escapes};
 use crate::markers::skip_markers;
-use crate::outcome::{Finding, listed};
+use crate::outcome::{Finding, Location, listed};
 use crate::policy::{Policy, PolicySource};
 use crate::ratchet::{Escape, EscapeKind, EscapeState, MARKERS, RatchetInput, all, is_measured};
 use crate::rules;
 use crate::runner::sarif_rule;
 use crate::sarif::{SarifReport, SarifResult};
-use crate::text::decode;
+use crate::text::{decode, visible};
 
 /// Suppressed results count whatever their level: nobody can see any more
 /// what `fail_on` would have made of them.
@@ -55,6 +55,7 @@ pub(crate) fn suppressed(
         path: result.path.clone().unwrap_or_else(|| "-".to_string()),
         rule: sarif_rule(rules, result),
         line_text: lines.of(result),
+        line: result.line,
     });
     found.collect()
 }
@@ -137,7 +138,8 @@ fn compare(
         Some(id) => finding.check(id),
         None => finding,
     };
-    let now = escape_ids(found);
+    let places = by_id(found);
+    let now: BTreeSet<String> = places.keys().cloned().collect();
     let baseline = accepted(&policy.escapes, check);
     // A branch behind the base is not to blame for what happened there.
     let before = match policy.source {
@@ -164,11 +166,21 @@ fn compare(
         () if compared.new.contains(id) => EscapeState::New,
         () => EscapeState::Accepted,
     };
-    escapes.extend(waived.union(&rest).map(|id| Escape {
-        kind,
-        check_id: check.map(String::from),
-        id: id.clone(),
-        state: state(id),
+    escapes.extend(waived.union(&rest).map(|id| {
+        let found = places[id];
+        // A line that a linter complains about may hold a secret.
+        let is_marker = kind == EscapeKind::SkipMarker;
+        Escape {
+            kind,
+            check_id: check.map(String::from),
+            id: id.clone(),
+            state: state(id),
+            location: found.line.map(|line| Location {
+                line: Some(line),
+                ..Location::file(&found.path)
+            }),
+            text: is_marker.then(|| visible(found.line_text.trim())),
+        }
     }));
 
     if baseline.is_none() {
@@ -316,6 +328,7 @@ sarif = { rule_prefix = "L", fail_on = ["error"] }
             path: "a.py".into(),
             rule: "L-E1".into(),
             line_text: line.to_string(),
+            line: None,
         };
         escape_ids(&lines.iter().map(at).collect::<Vec<_>>())
     }
@@ -516,6 +529,7 @@ sarif = { rule_prefix = "L", fail_on = ["error"] }
                 path: shown.into(),
                 rule: "L-E1".into(),
                 line_text: String::new(),
+                line: None,
             };
             let expected = escape_ids(&[nothing.clone(), nothing]);
             let found: BTreeSet<String> = escapes.into_iter().map(|e| e.id).collect();

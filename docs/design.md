@@ -125,6 +125,7 @@ flowchart LR
 | `rein verify fast\|full [--mode worktree\|commit] [--contract <id>]` | 판정(5.3). 결과는 `.rein/out/summary.json` | 0.1 |
 | `rein contract new <id> [--chore]` / `status` | 계약 틀 생성(편의 기능, 손으로 써도 된다), 이번 변경에 연결된 계약과 열린 기준 | 0.1 |
 | `rein escapes [--update-baseline]` | 지금 파일에 대한 판정 기록의 탈출구와 고지, 그리고 예외를 보여 준다. 그 실행에서 재지 않은 검사(테스트, SARIF)는 이름을 댄다(“없음”과 “모름”을 섞지 않는다). `--update-baseline` 은 테스트 검사와 SARIF 검사를 모두 돌리고 표지를 세어 기준선 두 개를 다시 쓴다(5.8, 5.9). 하나라도 통과하지 못하면 둘 다 그대로 둔다. 판정이 아니다: 0, 못 하면 2 | 0.1 |
+| `rein escapes --markers` | 작업 폴더의 `rein.toml` 에 있는 `[markers]` 로 패턴마다 걸리는 줄을 보여 준다. 걸린 줄이 없는 패턴도 나온다. 정규식을 맞추는 데 쓰고, 검사를 돌리지 않으며 판정이 아니다: 0, 못 하면 2 | 0.1 |
 | `rein rules [ID]` | 적용 중인 규칙 표, 또는 규칙 하나의 이유와 고치는 법. 코어 규칙은 저장소 밖에서도 보여 준다 | 0.1 |
 | `rein render <summary.json> [--lang]` | 언어 중립 판정 기록을 사람용으로 출력 | 0.1 |
 | `rein check self` | 설정·규칙 표의 자체 일관성 검사. 검사를 돌리지 않는다(정책 복구 PR 판정에도 같은 점검을 쓴다) | 0.1 |
@@ -198,7 +199,7 @@ flowchart LR
 - `contracts[]`: 연결된 계약, 연결 방법(새 계약 | 트레일러 | `--contract`)
 - `criteria[]`: (계약 ID, 기준 ID), 짝지어진 테스트, 상태
 - `findings[]`: `rule_id`, `severity`, `message_key`, `params`, 선택적 이유(`detail`: 같은 꼴의 `message_key`·`params`·`detail`. 도구와 운영체제의 글은 `why-raw` 의 `text`), 선택적 위치(`path`, `line`, `column`, 끝 위치), 외부 도구 원문 `raw_message`(번역하지 않는다)
-- `escapes[]`: 래칫 대상 탈출구(5.9). 종류(`skipped-test`, `suppression`, `skip-marker`), 검사(`check_id`, 표지는 `null`), `id`(테스트 ID 또는 발생 건 ID), 상태(`accepted` 기준선이 받아들임, `waived` 예외, `new` 둘 다 아님). PR 고지는 여기 없고 효과 0 인 지적으로 `findings[]` 에 있다. 같은 사실을 두 곳에 두면 어긋난다
+- `escapes[]`: 래칫 대상 탈출구(5.9). 종류(`skipped-test`, `suppression`, `skip-marker`), 검사(`check_id`, 표지는 `null`), `id`(테스트 ID 또는 발생 건 ID), 상태(`accepted` 기준선이 받아들임, `waived` 예외, `new` 둘 다 아님). 억제와 표지에는 지금 자리(`location`)가, 표지에는 그 줄의 글(`text`, 비밀값을 가린 다음 자른다)이 더 있다. 억제된 결과의 줄은 비밀값 검사기가 찾은 것일 수 있어 글을 남기지 않는다. PR 고지는 여기 없고 효과 0 인 지적으로 `findings[]` 에 있다. 같은 사실을 두 곳에 두면 어긋난다
 - `exit_code`
 
 사람용 문장은 넣지 않는다(`raw_message` 제외). `rein render` 가 선택 언어로 만든다. 렌더링에 필요한 카탈로그 버전과 저장소 규칙 출처를 기록한다. 키가 없으면 규칙 ID 와 원문으로 떨어진다.
