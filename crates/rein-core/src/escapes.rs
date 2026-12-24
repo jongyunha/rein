@@ -266,6 +266,7 @@ fn update(
         git: &git,
         run_dir: &run_dir,
         changed_manifest: &manifest,
+        merge_base: &base.merge_base,
         redactor,
         path_env: req.path_env.clone(),
         interrupt: req.interrupt,

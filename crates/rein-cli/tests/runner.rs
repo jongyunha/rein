@@ -63,6 +63,7 @@ fn run_with(
             git: &git,
             run_dir: &run_dir,
             changed_manifest: &manifest,
+            merge_base: "",
             redactor: &redactor,
             path_env: std::env::var_os("PATH"),
             interrupt,

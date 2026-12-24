@@ -111,6 +111,20 @@ with `--base`.
 | `{out_dir}` | A new folder for this check in this run |
 | `{junit_dir}` | A folder in it, for JUnit files |
 | `{changed_files_manifest}` | A file that lists the changed files, one path in each line; only in `args` |
+| `{merge_base}` | The full ID of the commit that the change is compared with; only in `args` |
+
+A check that compares the change with the base itself should take `{merge_base}`
+and not look for the commit on its own. Then it cannot differ from the one of rein. For example, these show what was added,
+modified or deleted, and what a file said before:
+
+```sh
+git diff --name-status "$1"
+git show "$1:db/schema.sql"
+```
+
+A test check that only runs the tests of changed files has to use
+`{changed_files_manifest}`. With `{merge_base}` alone rein expects all tests, and
+reports the others as gone.
 
 Write `{{` and `}}` for braces that are meant as such.
 
