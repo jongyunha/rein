@@ -1,0 +1,15 @@
+{
+  "format": "rein-test-baseline",
+  "version": 1,
+  "checks": {
+    "gradle:test": {
+      "skipped": [],
+      "tests": [
+        "greeting.GreetingTest :: greeting::AC-001 greets by name",
+        "greeting.GreetingTest :: greeting::AC-002 needs a name",
+        "letter.LetterTest :: greeting::AC-003 a letter starts with the greeting",
+        "letter.LetterTest :: keeps the text()"
+      ]
+    }
+  }
+}

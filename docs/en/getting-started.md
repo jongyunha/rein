@@ -219,5 +219,6 @@ wants a folder without other changes. CI does the same.
 - Let the server refuse what does not pass: [GitHub](github.md).
 - Write contracts for your own work: [Contracts](contracts.md).
 - Use your own tools: the [configuration](configuration.md), and examples for
-  [nextest](recipes/nextest.md) and [pytest](recipes/pytest.md).
+  [Gradle](recipes/gradle.md), [nextest](recipes/nextest.md) and
+  [pytest](recipes/pytest.md).
 - If rein does not work somewhere, `rein doctor` says what is missing.

@@ -18,7 +18,8 @@ case $name in
   shell) source=src/greet.sh tools='sh awk' ;;
   nextest) source=src/lib.rs tools='cargo cargo-nextest' ;;
   pytest) source=greeting/__init__.py tools='pytest' ;;
-  *) die "usage: REIN=<path of rein> fixtures/run.sh shell|nextest|pytest" ;;
+  gradle) source=greeting/src/main/kotlin/Greeting.kt tools='gradle java' ;;
+  *) die "usage: REIN=<path of rein> fixtures/run.sh shell|nextest|pytest|gradle" ;;
 esac
 for tool in git tar $tools; do
   command -v "$tool" >/dev/null || die "$tool was not found"
@@ -50,6 +51,12 @@ list() { git ls-files --cached --others --exclude-standard -z; }
 mkdir "$work/repo" || exit 2
 (cd "$here/$name" && list | tar --null -T - -cf -) | (cd "$work/repo" && tar xf -)
 cd "$work/repo" && [ -f rein.toml ] || die "fixtures/$name could not be copied"
+if [ "$name" = gradle ]; then
+  # The wrapper has a program in it, which has no place in this repository. The
+  # downloads are not what `verify fast` is measured for.
+  gradle -q --no-daemon wrapper --gradle-version 9.9.4 && ./gradlew -q testClasses ||
+    die "Gradle could not prepare the project"
+fi
 git init -q -b main && git add -A && git commit -q -m start || die "git failed"
 
 failures=0
@@ -82,7 +89,7 @@ expect 0 "the policy fits together" check self
 git switch -q -c change
 case $name in
   shell | pytest) echo '# Reviewed.' >> "$source" ;;
-  nextest) echo '// Reviewed.' >> "$source" ;;
+  nextest | gradle) echo '// Reviewed.' >> "$source" ;;
 esac
 commit "change a comment"
 start=$(date +%s)
@@ -105,11 +112,15 @@ blocked_by CORE-TEST-001
 case $name in
   nextest)
     printf '\n#[test]\n#[cfg_attr(all(), ignore)]\nfn later() {\n    assert!(false);\n}\n' > "$work/skipped"
-    tests=src/lib.rs
+    tests=src/lib.rs asserts=assert
     ;;
   pytest)
     printf '\n\n@pytest.mark.skip\ndef test_later():\n    assert False\n' > "$work/skipped"
-    tests=tests/test_greeting.py
+    tests=tests/test_greeting.py asserts=assert
+    ;;
+  gradle)
+    printf '\nclass LaterTest : FunSpec({\n    xtest("later") { 1 shouldBe 2 }\n})\n' > "$work/skipped"
+    tests=greeting/src/test/kotlin/GreetingTest.kt asserts=shouldBe
     ;;
   *) tests= ;;
 esac
@@ -121,7 +132,7 @@ if [ -n "$tests" ]; then
   blocked_by CORE-ESC-002
 
   git switch -q -c empty main
-  sed '/assert.*"Hello, Ada!"/d' "$tests" > "$work/edited" && cat "$work/edited" > "$tests"
+  sed "/$asserts.*\"Hello, Ada!\"/d" "$tests" > "$work/edited" && cat "$work/edited" > "$tests"
   commit "empty the test of a criterion"
   expect 1 "a criterion needs a test that asserts" verify full --mode commit --base main
   blocked_by CORE-CON-003

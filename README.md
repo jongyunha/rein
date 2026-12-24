@@ -99,8 +99,8 @@ example that takes ten minutes.
   needed.
 - [Configuration](docs/en/configuration.md): every key of `rein.toml`.
 - [GitHub](docs/en/github.md): no merge without a verdict.
-- Examples for [nextest](docs/en/recipes/nextest.md) and
-  [pytest](docs/en/recipes/pytest.md).
+- Examples for [Gradle](docs/en/recipes/gradle.md) (Kotest, JUnit),
+  [nextest](docs/en/recipes/nextest.md) and [pytest](docs/en/recipes/pytest.md).
 - [What a verdict is worth](TRUST.md), and what rein does not see.
 - [Contributing](CONTRIBUTING.md), and where to report a vulnerability.
 
