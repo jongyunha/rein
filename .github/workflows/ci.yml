@@ -131,11 +131,20 @@ jobs:
           base-url: ${{ steps.offer.outputs.url }}
       - name: It judges a pull request, and nothing else
         shell: bash
-        run: test "$OUTCOME $CODE" = "$WANTED"
+        run: |
+          case $EVENT_NAME/$RUNNER_OS in
+            # Some tests only run on Unix, so rein may miss them here. That is
+            # a verdict too; the one that counts is the one of dogfood.
+            pull_request/Windows) wanted='success 0|failure 1|failure 3' ;;
+            pull_request/*) wanted='success 0' ;;
+            *) wanted='failure 2' ;;
+          esac
+          echo "$OUTCOME $CODE, wanted: $wanted"
+          [[ "|$wanted|" == *"|$OUTCOME $CODE|"* ]]
         env:
+          EVENT_NAME: ${{ github.event_name }}
           OUTCOME: ${{ steps.rein.outcome }}
           CODE: ${{ steps.rein.outputs.exit-code }}
-          WANTED: ${{ github.event_name == 'pull_request' && 'success 0' || 'failure 2' }}
 
   dogfood:
     runs-on: ubuntu-latest

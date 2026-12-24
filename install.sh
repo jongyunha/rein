@@ -142,7 +142,8 @@ check_signature() {
 
 unpack() {
     case $file in
-        *.zip) unzip -q "$tmp/$file" "$exe" -d "$tmp" ;;
+        # Windows has this one, and Git Bash may lack unzip.
+        *.zip) "${SYSTEMROOT:-C:/Windows}/System32/tar.exe" -xf "$tmp/$file" -C "$tmp" "$exe" ;;
         *) tar -xzf "$tmp/$file" -C "$tmp" "$exe" ;;
     esac && [ -f "$tmp/$exe" ] || fail "Could not unpack $file" "풀지 못함: $file"
 }
