@@ -108,6 +108,9 @@ pub struct ExitMap {
     pub fail: Vec<i32>,
     #[serde(default)]
     pub error: Vec<i32>,
+    /// The tool works, but could not tell.
+    #[serde(default)]
+    pub undecided: Vec<i32>,
 }
 
 impl Default for ExitMap {
@@ -116,6 +119,7 @@ impl Default for ExitMap {
             pass: vec![0],
             fail: vec![],
             error: vec![],
+            undecided: vec![],
         }
     }
 }
@@ -125,6 +129,7 @@ pub enum ExitClass {
     Pass,
     Fail,
     Error,
+    Undecided,
 }
 
 impl ExitMap {
@@ -133,6 +138,8 @@ impl ExitMap {
             ExitClass::Pass
         } else if self.fail.contains(&code) {
             ExitClass::Fail
+        } else if self.undecided.contains(&code) {
+            ExitClass::Undecided
         } else if self.error.contains(&code) || !self.fail.is_empty() {
             ExitClass::Error
         } else {
@@ -466,7 +473,8 @@ fn validate_check(c: RawCheck) -> Result<CheckDecl, Finding> {
                 return Err(ctx(why("why-list-empty").with("name", "exit.pass")));
             }
             let mut seen = BTreeSet::new();
-            for code in map.pass.iter().chain(&map.fail).chain(&map.error) {
+            let failed = map.fail.iter().chain(&map.error);
+            for code in map.pass.iter().chain(failed).chain(&map.undecided) {
                 if !seen.insert(*code) {
                     return Err(ctx(why("why-exit-twice").with("code", code)));
                 }
@@ -848,10 +856,12 @@ mod tests {
             pass: vec![0],
             fail: vec![1],
             error: vec![2, 3, 4, 5],
+            undecided: vec![6],
         };
         assert_eq!(m.classify(0), ExitClass::Pass);
         assert_eq!(m.classify(1), ExitClass::Fail);
         assert_eq!(m.classify(4), ExitClass::Error);
+        assert_eq!(m.classify(6), ExitClass::Undecided);
         assert_eq!(m.classify(9), ExitClass::Error);
         assert_eq!(ExitMap::default().classify(9), ExitClass::Fail);
     }

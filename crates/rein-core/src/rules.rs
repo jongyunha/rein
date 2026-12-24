@@ -122,6 +122,12 @@ rule!(
     ["markers-no-files"]
 );
 rule!(
+    RUN_UNDECIDED,
+    "CORE-RUN-008",
+    Outcome::Undecidable,
+    ["run-undecided"]
+);
+rule!(
     CHECK_FAILED,
     "CORE-CHECK-001",
     Outcome::Violation,
@@ -475,6 +481,7 @@ pub const ALL: &[&RuleDef] = &[
     &RUN_SOURCE_CHANGED,
     &RUN_PROGRAM_NOT_FOUND,
     &MARKERS_NO_FILES,
+    &RUN_UNDECIDED,
     &CHECK_FAILED,
     &SARIF_RESULT,
     &TEST_FAILED,
@@ -563,7 +570,7 @@ mod tests {
             );
             assert!(seen.insert(rule.id), "duplicate {}", rule.id);
         }
-        assert_eq!(ALL.len(), 59);
+        assert_eq!(ALL.len(), 60);
     }
 
     #[test]
