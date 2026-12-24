@@ -1,5 +1,5 @@
 $ rein verify fast
-rein verify fast  실행 …  모드=worktree  base=main (merge-base …)  rein=0.1.0 (…)
+rein verify fast  실행 …  모드=worktree  base=main (merge-base …)  rein=… (…)
 [CORE-CFG-001] rein.toml 이 잘못됨 → TOML parse error at line 2, column 8
       |
     2 | lang = 1
@@ -10,7 +10,7 @@ verdict: 2 도구 오류
 [2]
 
 $ rein verify fast
-rein verify fast  실행 …  모드=worktree  base=main (merge-base …)  rein=0.1.0 (…)
+rein verify fast  실행 …  모드=worktree  base=main (merge-base …)  rein=… (…)
 [CORE-CFG-001] 저장소 뿌리에 rein.toml 이 없음 → `rein init` 을 실행하거나 rein.toml 을 추가
 verdict: 2 도구 오류
 [2]

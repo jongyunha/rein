@@ -11,13 +11,13 @@ The examples on this page are the parts of one file.
 ## The file itself
 
 ```toml
-rein = "=0.1.0"
+rein = "=0.1.1"
 lang = "en"
 ```
 
 | Key | Meaning | Default |
 |---|---|---|
-| `rein` | The version that judges. CI accepts only an exact one such as `=0.1.0`; on your own computer a range such as `0.1` works too | has to be there |
+| `rein` | The version that judges. CI accepts only an exact one such as `=0.1.1`; on your own computer a range such as `0.1` works too | has to be there |
 | `lang` | The language of what rein says: `en` or `ko`. `--lang` and `REIN_LANG` come first | that of the system, else `en` |
 
 ## `[[check]]`

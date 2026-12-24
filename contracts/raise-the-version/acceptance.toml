@@ -1,0 +1,30 @@
+kind = "feature"
+status = "active"
+covers = [
+  "Cargo.toml",
+  "Cargo.lock",
+  "crates/**",
+  "fixtures/**",
+  "redteam/**",
+  ".github/workflows/ci.yml",
+  "README.md",
+  "README.ko.md",
+  "CONTRIBUTING.md",
+  "CONTRIBUTING.ko.md",
+  "docs/design.md",
+  "docs/i18n-manifest.toml",
+  "docs/en/**",
+  "docs/ko/**",
+]
+
+[[criterion]]
+id = "AC-098"
+kind = "invariant"
+text = "이 저장소의 `rein.toml` 은 정확한 버전 하나를 요구하고, 그것은 프로그램의 버전이거나 그보다 앞선 버전이다. 프로그램의 버전만 올린 변경도 시험을 통과한다"
+verify = "test"
+
+[[criterion]]
+id = "AC-099"
+kind = "invariant"
+text = "`fixtures/` 의 저장소는 모두 프로그램의 버전을 요구하고, CI 는 그 변경으로 빌드한 rein 으로 `rein redteam` 을 돌린다"
+verify = "test"

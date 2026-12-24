@@ -43,7 +43,7 @@ rein init --test "cargo nextest run --profile ci" --test-results target/nextest/
 ## 전체 rein.toml
 
 ```toml
-rein = "=0.1.0"
+rein = "=0.1.1"
 lang = "en"
 
 [ownership]

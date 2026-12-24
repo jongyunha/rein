@@ -535,7 +535,7 @@ Codex: `AGENTS.md`, 같은 `SKILL.md`, `codex exec --output-schema` 로 리뷰 �
 - `verdict` 라는 이름은 기본 브랜치로 가는 PR 에서만 쓴다. GitHub 은 결과를 PR 이 아니라 커밋에 붙인다. 같은 커밋으로 다른 브랜치에 PR 을 열어 그쪽 정책으로 통과하면, 그 결과가 기본 브랜치로 가는 PR 의 것으로 쓰일 수 있다.
 - 워크플로는 `edited` 도 듣는다. 다른 브랜치에 견주어 판정한 PR 이 base 를 바꾸면 옛 통과를 들고 올 수 있기 때문이다.
 - `pull_request` 이벤트는 PR 브랜치의 워크플로 파일을 실행한다. 그래서 PR 이 워크플로를 고쳐 판정을 바꿀 수 있다. 막는 장치는 둘이다: `.github/**` 를 사람 소유로 두어 CODEOWNERS 리뷰를 받게 하고, 조직이라면 조직의 ruleset 에서 "필수 워크플로"를 쓴다(저장소 하나에서는 할 수 없다). 둘 다 없으면 구멍이고 `TRUST.md` 에 적혀 있다.
-- rein 저장소의 CI 도 PR 의 head 를 판정하고, 마지막 작업의 이름도 `verdict` 다. 이 액션 자체는 세 OS 에서 그 자리에서 빌드한 rein 으로 시험한다. rein 의 버전을 올리는 PR 은 정책이 아직 앞 버전을 요구하므로 base 를 빌드한 rein 이 판정한다(`.github/build-judge.sh`). 프로그램의 버전을 먼저 올리고, `rein.toml` 의 버전은 다음 PR 에서 올린다.
+- rein 저장소의 CI 도 PR 의 head 를 판정하고, 마지막 작업의 이름도 `verdict` 다. 이 액션 자체는 세 OS 에서 그 자리에서 빌드한 rein 으로 시험한다. rein 의 버전을 올리는 PR 은 정책이 아직 앞 버전을 요구하므로 base 를 빌드한 rein 이 판정한다(`.github/build-judge.sh`). 프로그램의 버전을 먼저 올리고, `rein.toml` 의 버전은 다음 PR 에서 올린다. 그 사이 `rein.toml` 은 뒤처질 수 있지만 앞설 수는 없다. `fixtures/` 는 프로그램과 함께 올리므로 `rein redteam` 은 언제나 그 변경을 빌드한 rein 으로 돌린다.
 
 **저장소의 모든 작업을 rein 아래 두기:** 강제할 수 있는 곳은 병합 지점뿐이다. 목표는 "rein 판정을 통과하지 않은 변경은 기본 브랜치에 들어가지 않는다"다. 누가 무엇으로 코드를 썼는지는 상관없다.
 
