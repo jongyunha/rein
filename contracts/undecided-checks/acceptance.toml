@@ -1,0 +1,23 @@
+kind = "feature"
+status = "active"
+covers = [
+  "crates/**",
+  "i18n/**",
+  "schemas/**",
+  "docs/design.md",
+  "docs/i18n-manifest.toml",
+  "docs/en/**",
+  "docs/ko/**",
+]
+
+[[criterion]]
+id = "AC-086"
+kind = "ensures"
+text = "`exit.undecided` 에 적은 코드로 끝난 검사는 `CORE-RUN-008` 로 3 이 된다. 다른 검사가 규칙을 어겨도 3 이고, 도구 오류가 있으면 2 다"
+verify = "test"
+
+[[criterion]]
+id = "AC-087"
+kind = "invariant"
+text = "`undecided` 를 적어도 어디에도 적지 않은 코드의 뜻은 그대로다. 한 코드를 두 목록에 적으면 2 로 거부한다"
+verify = "test"

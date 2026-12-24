@@ -353,8 +353,14 @@ fn execute(decl: &CheckDecl, ctx: &CheckContext, run: &mut CheckRun) -> Result<(
     };
     run.exit_code = Some(code);
     let class = decl.exit.classify(code);
-    if class == ExitClass::Error {
-        return Err(tool_error(code.to_string()));
+    match class {
+        ExitClass::Pass | ExitClass::Fail => {}
+        ExitClass::Error => return Err(tool_error(code.to_string())),
+        ExitClass::Undecided => {
+            return Err(Finding::new(&rules::RUN_UNDECIDED, "run-undecided")
+                .param("check", &decl.id)
+                .param("exit_code", code.to_string()));
+        }
     }
 
     if let Some((format, path)) = &tests {

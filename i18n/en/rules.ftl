@@ -56,6 +56,10 @@ rule-core-run-007-title = The patterns in `test_files` match at least one file
 rule-core-run-007-why = A typo there would switch off the search for skip markers and empty tests in silence.
 rule-core-run-007-fix = Correct `test_files` under `[markers]` in a pull request that only edits rein.toml.
 
+rule-core-run-008-title = Every check could decide
+rule-core-run-008-why = The check ended with a code that `exit.undecided` in rein.toml lists: it says neither that the code is right nor that it is wrong.
+rule-core-run-008-fix = Read the log of the check and bring back what it needs, such as a server, then run again. Do not change the code because of it.
+
 rule-core-check-001-title = Every declared check passes
 rule-core-check-001-why = The repository declared that a change must pass this check.
 rule-core-check-001-fix = Read the log of the check and correct the code.

@@ -221,6 +221,7 @@ fn exit_map_error_is_tool_error() {
         pass: vec![0],
         fail: vec![1],
         error: vec![2],
+        undecided: vec![],
     };
     let c = run(&TestRepo::new(), &d);
     assert_eq!((c.outcome, c.status), (Outcome::Error, CheckStatus::Error));

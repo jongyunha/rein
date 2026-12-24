@@ -29,6 +29,7 @@ run-spawn-failed = 시작하지 못한 검사: { $check } → { $detail }
 run-stale-results-undeletable = 검사 { $check }: 지난 결과 파일을 지우지 못함 → { $path } ({ $detail })
 run-interrupted = 끝나기 전에 중단된 검사: { $check }
 run-output-unwritable = 판정 기록을 쓸 수 없음 → { $path } ({ $detail })
+run-undecided = 판정할 수 없었다고 말한 검사: { $check } (종료 코드 { $exit_code }) → 이유는 검사의 로그에 있음
 run-timeout = 시간 초과된 검사: { $check } (한도 { $timeout })
 run-results-missing = 결과 파일을 만들지 않은 검사: { $check } → 기대 경로: { $path }
 run-results-invalid = 결과 파일을 읽을 수 없는 검사: { $check } → { $path } ({ $detail })
