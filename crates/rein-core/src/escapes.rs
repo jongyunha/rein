@@ -120,7 +120,7 @@ pub fn missing_baseline(policy: &Policy) -> Vec<String> {
     let mut missing: Vec<String> = checks.map(|c| c.id.clone()).collect();
     let markers = policy.config.markers.as_ref();
     let has_markers = escapes.is_some_and(|b| b.markers.is_some());
-    if markers.is_some_and(|m| !m.skip.is_empty()) && !has_markers {
+    if markers.is_some_and(|m| m.has_skip()) && !has_markers {
         missing.push(MARKERS.to_string());
     }
     missing
@@ -295,7 +295,7 @@ fn update(
             escapes.checks.insert(run.id.clone(), found);
         }
     }
-    let markers = config.markers.as_ref().filter(|m| !m.skip.is_empty());
+    let markers = config.markers.as_ref().filter(|m| m.has_skip());
     if let Some(markers) = markers {
         let sources = read_sources(&git, markers).map_err(one)?;
         let found = sources.iter().flat_map(|s| skip_markers(s, markers));

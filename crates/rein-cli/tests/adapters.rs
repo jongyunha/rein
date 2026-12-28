@@ -298,6 +298,12 @@ fn the_schema_accepts_what_the_parser_accepts() {
     assert_eq!(out.stdout, TEST_RESULTS_SCHEMA.as_bytes());
 }
 
+fn update(r: &TestRepo) -> (i32, Value) {
+    let out = r.rein(&["escapes", "--update-baseline", "--format", "json"]);
+    let updates = serde_json::from_slice(&out.stdout).unwrap_or(Value::Null);
+    (out.status.code().unwrap(), updates)
+}
+
 /// The tests that rein's own contract `adapters` is judged by.
 mod adapters {
     use super::*;
@@ -665,12 +671,6 @@ mod adapters {
         r
     }
 
-    fn update(r: &TestRepo) -> (i32, Value) {
-        let out = r.rein(&["escapes", "--update-baseline", "--format", "json"]);
-        let updates = serde_json::from_slice(&out.stdout).unwrap_or(Value::Null);
-        (out.status.code().unwrap(), updates)
-    }
-
     fn baselines(r: &TestRepo) -> [Vec<u8>; 2] {
         [BASELINE_FILE, ESCAPE_BASELINE_FILE].map(|f| std::fs::read(r.path().join(f)).unwrap())
     }
@@ -903,5 +903,121 @@ mod adapters {
         let out = r.rein(&["escapes", "--format", "json"]);
         let shown: Value = serde_json::from_slice(&out.stdout).unwrap();
         assert_eq!(shown["unmeasured"], json!(["lint"]));
+    }
+}
+
+mod scoped_markers {
+    use super::*;
+
+    const GROUPS: &str = r##"
+[[markers]]
+test_files = ["api/**"]
+assertion = ['shouldBe']
+skip = ['@Disabled']
+comment = ["//"]
+[[markers]]
+test_files = ["web/**"]
+assertion = ['\bexpect\(']
+skip = ['\.skip\(']
+comment = ["#"]
+[[markers]]
+test_files = ["web/**"]
+skip = ['it\.skip\(']
+comment = ["#"]
+"##;
+
+    fn mixed(groups: &str) -> TestRepo {
+        let policy = check("t", "test", "test_results", "t.json", "") + groups;
+        let tests = results(&[("work::ac_001_works", "passed")]);
+        let files = [
+            (
+                "api/a.kt",
+                "fn ac_001_works() { expect(1) // shouldBe\n stream.skip(1) }",
+            ),
+            ("web/a.ts", "expect(1) // @Disabled\n# it.skip(1)"),
+            ("t.json", tests.as_str()),
+            (
+                ESCAPE_BASELINE_FILE,
+                r#"{"format":"rein-escape-baseline","version":1,"checks":{},"markers":[]}"#,
+            ),
+        ];
+        let r = repo_with(&policy, FEATURE, &files);
+        r.write("x", b"");
+        r
+    }
+
+    #[test]
+    fn ac_100_only_patterns_of_the_file_count() {
+        let r = mixed(GROUPS);
+        let (code, s) = verify(&r);
+        assert_eq!((code, found(&s)), (1, vec!["con-empty-test"]));
+        r.write("api/a.kt", b"fn ac_001_works() { 1 shouldBe 1 }");
+        assert_eq!(verify(&r).0, 0);
+        r.write("web/a.ts", b"it.skip(1)");
+        let (code, s) = verify(&r);
+        assert_eq!((code, rules(&s)), (1, vec!["CORE-ESC-002"]));
+        assert_eq!(s["escapes"].as_array().unwrap().len(), 1);
+        assert_eq!(s["escapes"][0]["id"], marker("web/a.ts", "it.skip(1)"));
+    }
+
+    #[test]
+    fn ac_100_kotlin_patterns_do_not_count_in_typescript() {
+        let r = mixed(GROUPS);
+        r.write("api/a.kt", b"stream.skip(1)");
+        r.write(
+            "web/a.ts",
+            b"function ac_001_works() { const shouldBe = 1 }",
+        );
+        let (code, s) = verify(&r);
+        assert_eq!((code, found(&s)), (1, vec!["con-empty-test"]));
+        r.write("web/a.ts", b"function ac_001_works() { expect(1).toBe(1) }");
+        assert_eq!(verify(&r).0, 0);
+    }
+
+    #[test]
+    fn ac_100_baseline_counts_each_matching_line_once() {
+        let r = mixed(GROUPS);
+        r.git(&["checkout", "-q", "main"]);
+        r.write("web/a.ts", b"it.skip(1)");
+        r.commit_all("new skip");
+        let (code, updates) = update(&r);
+        assert_eq!(code, 0);
+        assert_eq!(updates[1]["source"], "[markers]");
+        assert_eq!(
+            updates[1]["refused"],
+            json!([marker("web/a.ts", "it.skip(1)")])
+        );
+    }
+
+    #[test]
+    fn ac_101_each_group_needs_files() {
+        let r = mixed(&GROUPS.replacen("web/**", "typo/**", 1));
+        let (code, s) = verify(&r);
+        assert_eq!(code, 3);
+        assert_eq!(
+            finding(&s, "markers-no-files")["params"]["patterns"],
+            "typo/**"
+        );
+    }
+
+    #[test]
+    fn ac_102_preview_names_groups_and_counts_distinct_files() {
+        let r = mixed(GROUPS);
+        let out = r.rein(&["escapes", "--markers", "--format", "json"]);
+        assert!(out.status.success());
+        let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(report["files"], 2);
+        let patterns = &report["patterns"];
+        assert_eq!(patterns[0]["group"], 1);
+        assert_eq!(patterns[0]["lines"], json!([]));
+        assert_eq!(patterns[2]["lines"], json!([]));
+        assert_eq!(patterns[3]["group"], 2);
+        assert_eq!(patterns[3]["lines"].as_array().unwrap().len(), 1);
+        assert_eq!(patterns[3]["lines"][0]["path"], "web/a.ts");
+        assert_eq!(patterns[4]["group"], 3);
+        for lang in ["ko", "en"] {
+            let out = r.rein(&["escapes", "--markers", "--lang", lang]);
+            assert!(String::from_utf8_lossy(&out.stdout).contains("[[markers]] #3"));
+        }
     }
 }

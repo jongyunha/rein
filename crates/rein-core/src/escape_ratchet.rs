@@ -66,7 +66,7 @@ pub(crate) fn markers(
     escapes: &mut Vec<Escape>,
 ) {
     let declared = input.policy.config.markers.as_ref();
-    let Some(markers) = declared.filter(|m| !m.skip.is_empty()) else {
+    let Some(markers) = declared.filter(|m| m.has_skip()) else {
         let key = "note-skip-marker-unsupported";
         findings.push(Finding::new(&rules::NOTE_ESC_UNSUPPORTED, key));
         return;
@@ -228,7 +228,7 @@ pub(crate) fn sources_gone(policy: &Policy) -> Vec<Finding> {
     let checks = baseline.checks.iter().filter(|(id, _)| is_gone(id));
     let checks = checks.filter(|(_, accepted)| !accepted.is_empty());
     let mut notes: Vec<Finding> = checks.map(|(id, a)| note(id, a).check(id)).collect();
-    let has_skip = policy.config.markers.iter().any(|m| !m.skip.is_empty());
+    let has_skip = policy.config.markers.iter().any(|m| m.has_skip());
     let markers = baseline.markers.iter().filter(|a| !a.is_empty());
     notes.extend(markers.filter(|_| !has_skip).map(|a| note(MARKERS, a)));
     notes

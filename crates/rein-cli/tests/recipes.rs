@@ -4,18 +4,19 @@ mod common;
 
 mod gradle_recipe {
     use rein_core::config::Config;
-    use rein_core::markers::{Markers, Source, skip_markers};
+    use rein_core::markers::{MarkerGroups, Source, skip_markers};
 
     use crate::common::rein_root;
 
-    fn markers() -> Markers {
+    fn markers() -> MarkerGroups {
         let file = rein_root().join("fixtures/gradle/rein.toml");
         let text = std::fs::read_to_string(file).unwrap();
         Config::from_toml_str(&text).unwrap().markers.unwrap()
     }
 
-    fn is_found(line: &str, markers: &Markers) -> bool {
+    fn is_found(line: &str, markers: &MarkerGroups) -> bool {
         let source = Source {
+            groups: vec![0],
             path: "a/src/test/kotlin/ATest.kt".into(),
             readings: vec![format!("{line}\n")],
         };
@@ -93,7 +94,7 @@ mod gradle_recipe {
     fn ac_082_assertions_are_found() {
         let mut markers = markers();
         // Both kinds of pattern look at one line in the same way.
-        markers.skip = markers.assertion.clone();
+        markers.groups[0].skip = markers.groups[0].assertion.clone();
         let asserts = |line: &str| is_found(line, &markers);
         for line in [
             r#"greet("Ada") shouldBe "Hello, Ada!""#,

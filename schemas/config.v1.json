@@ -39,7 +39,14 @@
       }
     },
     "markers": {
-      "$ref": "#/$defs/markers"
+      "oneOf": [
+        { "$ref": "#/$defs/markers" },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/markers" }
+        }
+      ]
     },
     "rules": {
       "$ref": "#/$defs/rules"

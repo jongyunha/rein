@@ -17,7 +17,23 @@ use crate::redact::Redactor;
 use crate::rules;
 use crate::text::{readings, visible};
 
-/// `[markers]` in rein.toml.
+/// A single `[markers]` or the entries of `[[markers]]`, in declaration order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MarkerGroups {
+    pub groups: Vec<Markers>,
+}
+
+impl MarkerGroups {
+    pub fn has_skip(&self) -> bool {
+        self.groups.iter().any(|group| !group.skip.is_empty())
+    }
+
+    pub fn has_assertion(&self) -> bool {
+        self.groups.iter().any(|group| !group.assertion.is_empty())
+    }
+}
+
+/// Patterns that share a set of files and a comment syntax.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Markers {
     pub test_files: Vec<PathPattern>,
@@ -48,6 +64,8 @@ pub enum Comment {
 /// A test file as it is in the working tree.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Source {
+    /// Indices of the groups that selected this file.
+    pub groups: Vec<usize>,
     pub path: String,
     /// The ways to read it, see [`readings`].
     pub readings: Vec<String>,
@@ -96,13 +114,21 @@ impl Comment {
 
 /// The files that `test_files` match. None at all is an error: a typo must
 /// not switch everything off that depends on them.
-pub fn read_sources(git: &Git, markers: &Markers) -> Result<Vec<Source>, Finding> {
+pub fn read_sources(git: &Git, markers: &MarkerGroups) -> Result<Vec<Source>, Finding> {
+    let mut seen = vec![false; markers.groups.len()];
     let mut sources = vec![];
     for path in git.worktree_files().map_err(|e| e.to_finding())? {
         let file = path.to_fs_path(git.root());
         // Links lead to files that are listed themselves, or to elsewhere.
         let is_file = || file.symlink_metadata().is_ok_and(|m| m.is_file());
-        if !markers.test_files.iter().any(|p| p.matches(&path)) || !is_file() {
+        let groups: Vec<_> = markers
+            .groups
+            .iter()
+            .enumerate()
+            .filter(|(_, group)| group.test_files.iter().any(|p| p.matches(&path)))
+            .map(|(i, _)| i)
+            .collect();
+        if groups.is_empty() || !is_file() {
             continue;
         }
         let bytes = std::fs::read(&file).map_err(|e| {
@@ -110,12 +136,16 @@ pub fn read_sources(git: &Git, markers: &Markers) -> Result<Vec<Source>, Finding
                 .param("command", format!("read {}", path.display()))
                 .param("stderr", e.to_string())
         })?;
+        for &i in &groups {
+            seen[i] = true;
+        }
         sources.push(Source {
+            groups,
             path: path.display(),
             readings: readings(&bytes),
         });
     }
-    if sources.is_empty() {
+    if let Some((markers, _)) = markers.groups.iter().zip(seen).find(|(_, seen)| !seen) {
         let patterns: Vec<&str> = markers.test_files.iter().map(PathPattern::as_str).collect();
         let finding = Finding::new(&rules::MARKERS_NO_FILES, "markers-no-files");
         return Err(finding.param("patterns", patterns.join(", ")));
@@ -190,8 +220,14 @@ fn quoted(before: &str, rest: &str) -> Option<usize> {
 }
 
 /// Each line that `skip` matches.
-pub fn skip_markers(source: &Source, markers: &Markers) -> Vec<Occurrence> {
-    let found = matches(source, &markers.comment, &markers.skip);
+pub fn skip_markers(source: &Source, markers: &MarkerGroups) -> Vec<Occurrence> {
+    let mut found = BTreeMap::new();
+    for &i in &source.groups {
+        let group = &markers.groups[i];
+        if !group.skip.is_empty() {
+            found.extend(matches(source, &group.comment, &group.skip));
+        }
+    }
     let occurrence = |(line, text): (u32, &str)| Occurrence {
         path: source.path.clone(),
         rule: "skip".to_string(),
@@ -230,6 +266,9 @@ pub struct MarkersReport {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PatternMatches {
+    /// One-based declaration number when there are multiple groups.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<usize>,
     /// Its key in `[markers]`.
     pub kind: &'static str,
     pub pattern: String,
@@ -263,11 +302,29 @@ fn search(start_dir: &Path, redactor: &mut Redactor) -> Result<Option<MarkersRep
         return Ok(None);
     };
     let sources = read_sources(&git, &markers)?;
+    let mut patterns = vec![];
+    for (i, group) in markers.groups.iter().enumerate() {
+        let number = (markers.groups.len() > 1).then_some(i + 1);
+        let files = sources.iter().filter(|s| s.groups.contains(&i));
+        patterns.extend(group_patterns(group, number, files, redactor));
+    }
+    Ok(Some(MarkersReport {
+        files: sources.len(),
+        patterns,
+    }))
+}
+
+fn group_patterns<'a>(
+    markers: &'a Markers,
+    group: Option<usize>,
+    sources: impl Iterator<Item = &'a Source> + Clone,
+    redactor: &'a Redactor,
+) -> impl Iterator<Item = PatternMatches> {
     let kinds = [("skip", &markers.skip), ("assertion", &markers.assertion)];
     let patterns = kinds
         .into_iter()
         .flat_map(|(kind, patterns)| patterns.iter().map(move |p| (kind, p)));
-    let patterns = patterns.map(|(kind, pattern)| {
+    patterns.map(move |(kind, pattern)| {
         let of_source = |source| {
             let found = matches(source, &markers.comment, std::slice::from_ref(pattern));
             found.into_iter().map(|(line, text)| Match {
@@ -277,15 +334,12 @@ fn search(start_dir: &Path, redactor: &mut Redactor) -> Result<Option<MarkersRep
             })
         };
         PatternMatches {
+            group,
             kind,
             pattern: redactor.redact(pattern.0.as_str()),
-            lines: sources.iter().flat_map(of_source).collect(),
+            lines: sources.clone().flat_map(of_source).collect(),
         }
-    });
-    Ok(Some(MarkersReport {
-        files: sources.len(),
-        patterns: patterns.collect(),
-    }))
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -299,10 +353,9 @@ pub enum Asserts {
 /// Finds the tests of a run in the source. rein knows no syntax, so a test
 /// is what lies between its name and the name of the next one.
 pub struct TestSources<'a> {
-    markers: &'a Markers,
     names: &'a BTreeSet<String>,
     /// Each in all of its readings.
-    files: Vec<Vec<TestFile>>,
+    files: Vec<(&'a Markers, Vec<TestFile>)>,
 }
 
 struct TestFile {
@@ -317,28 +370,33 @@ impl<'a> TestSources<'a> {
     pub fn new(
         sources: &[Source],
         names: &'a BTreeSet<String>,
-        markers: &'a Markers,
+        markers: &'a MarkerGroups,
     ) -> TestSources<'a> {
-        let file = |text: &String| TestFile {
-            text: strip_comments(text, &markers.comment),
-            begins: None,
-        };
-        let file = |source: &Source| source.readings.iter().map(file).collect();
-        TestSources {
-            markers,
-            names,
-            files: sources.iter().map(file).collect(),
+        let mut files = vec![];
+        for source in sources {
+            for &i in &source.groups {
+                let group = &markers.groups[i];
+                if group.assertion.is_empty() {
+                    continue;
+                }
+                let readings = source.readings.iter().map(|text| TestFile {
+                    text: strip_comments(text, &group.comment),
+                    begins: None,
+                });
+                files.push((group, readings.collect()));
+            }
         }
+        TestSources { names, files }
     }
 
     /// One assertion in any test of this name is enough.
     pub fn asserts(&mut self, name: &str) -> Asserts {
         let mut result = Asserts::NotFound;
-        for readings in &mut self.files {
+        for (markers, readings) in &mut self.files {
             // The first reading that has the test speaks for the file.
             let found = readings
                 .iter_mut()
-                .map(|text| text.asserts(name, self.names, self.markers));
+                .map(|text| text.asserts(name, self.names, markers));
             match found.into_iter().find(|a| *a != Asserts::NotFound) {
                 Some(Asserts::Yes) => return Asserts::Yes,
                 Some(found) => result = found,
@@ -514,19 +572,22 @@ mod tests {
         assert_eq!(stripped(source).lines().nth(6), Some("e "));
     }
 
-    fn markers(skip: &[&str]) -> Markers {
+    fn markers(skip: &[&str]) -> MarkerGroups {
         let patterns = skip.iter().map(|p| LinePattern::parse(p).unwrap());
-        Markers {
-            test_files: vec![PathPattern::parse("**").unwrap()],
-            assertion: vec![],
-            skip: patterns.collect(),
-            comment: comments(&["//"]),
+        MarkerGroups {
+            groups: vec![Markers {
+                test_files: vec![PathPattern::parse("**").unwrap()],
+                assertion: vec![],
+                skip: patterns.collect(),
+                comment: comments(&["//"]),
+            }],
         }
     }
 
     #[test]
     fn two_patterns_on_one_line_count_once() {
         let source = Source {
+            groups: vec![0],
             path: "tests/a b.x".into(),
             readings: vec!["@Skip xit(1) // why\nit(2) // @Skip\n  xit(3)\n".into()],
         };
@@ -545,11 +606,10 @@ mod tests {
 
     /// What `name` asserts among the tests `names` in these files.
     fn asserts_in(files: &[&str], names: &[&str], name: &str) -> Asserts {
-        let markers = Markers {
-            assertion: vec![LinePattern::parse(r"\bassert").unwrap()],
-            ..markers(&[])
-        };
+        let mut markers = markers(&[]);
+        markers.groups[0].assertion = vec![LinePattern::parse(r"\bassert").unwrap()];
         let source = |text: &&str| Source {
+            groups: vec![0],
             path: "t".into(),
             readings: vec![text.to_string()],
         };
