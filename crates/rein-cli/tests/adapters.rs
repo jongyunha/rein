@@ -990,6 +990,34 @@ comment = ["#"]
     }
 
     #[test]
+    fn ac_103_overlapping_groups_keep_the_waived_reading_in_either_order() {
+        let line = "@Skip x\0it(1)";
+        let id = marker("tests/a.x", line);
+        let waiver = format!(
+            "[[waiver]]\nrule = 'CORE-ESC-002'\nescapes = ['{id}']\n\
+             reason = 'r'\nexpires = '9999-12-31'\napproved_by = 'lead'\n"
+        );
+        let group = |pattern: &str| {
+            format!("[[markers]]\ntest_files = ['tests/**']\nskip = ['{pattern}']\n")
+        };
+        let literal = group("@Skip");
+        let decoded = group("xit");
+        for groups in [
+            "[markers]\ntest_files = ['tests/**']\nskip = ['@Skip', 'xit']\n".to_string(),
+            format!("{decoded}{literal}"),
+            format!("{literal}{decoded}"),
+        ] {
+            let r = repo_with_markers(&(groups + &waiver), line, &[]);
+            r.write("x", b"");
+            let (code, s) = verify(&r);
+            assert_eq!(code, 0, "{}", s["escapes"]);
+            assert_eq!(s["escapes"].as_array().unwrap().len(), 1);
+            assert_eq!(s["escapes"][0]["id"], id);
+            assert_eq!(s["escapes"][0]["state"], "waived");
+        }
+    }
+
+    #[test]
     fn ac_101_each_group_needs_files() {
         let r = mixed(&GROUPS.replacen("web/**", "typo/**", 1));
         let (code, s) = verify(&r);

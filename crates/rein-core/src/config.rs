@@ -9,7 +9,9 @@ use std::time::Duration;
 use jiff::civil::Date;
 use regex::Regex;
 use semver::{Op, Version, VersionReq};
-use serde::{Deserialize, Serialize, Serializer};
+use serde::de::value::{MapAccessDeserializer, SeqAccessDeserializer};
+use serde::de::{MapAccess, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::baseline::SEPARATOR;
 use crate::escape_baseline::is_escape_id;
@@ -247,7 +249,7 @@ struct RawConfig {
     enforce: RawEnforce,
     #[serde(default, rename = "waiver")]
     waivers: Vec<RawWaiver>,
-    markers: Option<toml::Value>,
+    markers: Option<RawMarkerGroups>,
     rules: Option<RawRules>,
 }
 
@@ -255,6 +257,37 @@ struct RawConfig {
 #[serde(deny_unknown_fields)]
 struct RawRules {
     prefix: String,
+}
+
+enum RawMarkerGroups {
+    Single(RawMarkers),
+    Many(Vec<RawMarkers>),
+}
+
+// Dispatch on the TOML shape without buffering values, so errors retain their source spans.
+impl<'de> Deserialize<'de> for RawMarkerGroups {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Groups;
+
+        impl<'de> Visitor<'de> for Groups {
+            type Value = RawMarkerGroups;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("[markers] | [[markers]]")
+            }
+
+            fn visit_map<M: MapAccess<'de>>(self, map: M) -> Result<Self::Value, M::Error> {
+                RawMarkers::deserialize(MapAccessDeserializer::new(map))
+                    .map(RawMarkerGroups::Single)
+            }
+
+            fn visit_seq<S: SeqAccess<'de>>(self, seq: S) -> Result<Self::Value, S::Error> {
+                Vec::deserialize(SeqAccessDeserializer::new(seq)).map(RawMarkerGroups::Many)
+            }
+        }
+
+        deserializer.deserialize_any(Groups)
+    }
 }
 
 #[derive(Deserialize)]
@@ -541,11 +574,11 @@ fn validate_sarif(rules: &SarifRules) -> Result<(), Detail> {
     Ok(())
 }
 
-fn validate_groups(value: toml::Value) -> Result<MarkerGroups, Detail> {
+fn validate_groups(value: RawMarkerGroups) -> Result<MarkerGroups, Detail> {
     let entries = match value {
-        toml::Value::Array(entries) => entries,
-        single => {
-            let group = validate_markers(single.try_into().map_err(foreign)?)?;
+        RawMarkerGroups::Many(entries) => entries,
+        RawMarkerGroups::Single(single) => {
+            let group = validate_markers(single)?;
             return Ok(MarkerGroups {
                 groups: vec![group],
             });
@@ -555,8 +588,7 @@ fn validate_groups(value: toml::Value) -> Result<MarkerGroups, Detail> {
         return Err(why("why-markers-empty"));
     }
     let groups = entries.into_iter().enumerate().map(|(i, entry)| {
-        let result = entry.try_into().map_err(foreign).and_then(validate_markers);
-        result.map_err(|e| named(&format!("[[markers]] #{}", i + 1), e))
+        validate_markers(entry).map_err(|e| named(&format!("[[markers]] #{}", i + 1), e))
     });
     Ok(MarkerGroups {
         groups: groups.collect::<Result<_, _>>()?,

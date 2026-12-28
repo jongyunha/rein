@@ -36,3 +36,15 @@ id = "AC-102"
 kind = "ensures"
 text = "escapes --markers 는 여러 묶음의 패턴마다 어느 묶음인지와 그 안에서 찾은 줄을 보여 주고 파일 수는 중복 없이 센다."
 verify = "test"
+
+[[criterion]]
+id = "AC-103"
+kind = "invariant"
+text = "같은 줄을 여러 방식으로 읽을 수 있어도 묶음 순서와 관계없이 단일 표에서 쓰던 건너뜀 ID 와 예외를 유지한다."
+verify = "test"
+
+[[criterion]]
+id = "AC-104"
+kind = "ensures"
+text = "단일 표와 반복한 표에서 잘못 쓴 키의 줄과 열을 설정 오류에 표시한다."
+verify = "test"

@@ -221,13 +221,11 @@ fn quoted(before: &str, rest: &str) -> Option<usize> {
 
 /// Each line that `skip` matches.
 pub fn skip_markers(source: &Source, markers: &MarkerGroups) -> Vec<Occurrence> {
-    let mut found = BTreeMap::new();
-    for &i in &source.groups {
-        let group = &markers.groups[i];
-        if !group.skip.is_empty() {
-            found.extend(matches(source, &group.comment, &group.skip));
-        }
-    }
+    let groups = source.groups.iter().map(|&i| &markers.groups[i]);
+    let skips = groups
+        .filter(|g| !g.skip.is_empty())
+        .map(|g| (g.comment.as_slice(), g.skip.as_slice()));
+    let found = matches(source, skips);
     let occurrence = |(line, text): (u32, &str)| Occurrence {
         path: source.path.clone(),
         rule: "skip".to_string(),
@@ -239,18 +237,21 @@ pub fn skip_markers(source: &Source, markers: &MarkerGroups) -> Vec<Occurrence> 
 
 /// The number and the text of each line that one of `patterns` matches in any
 /// reading, once.
-fn matches<'a>(
+fn matches<'a, 'p>(
     source: &'a Source,
-    comment: &[Comment],
-    patterns: &[LinePattern],
+    groups: impl Iterator<Item = (&'p [Comment], &'p [LinePattern])> + Clone,
 ) -> BTreeMap<u32, &'a str> {
-    let is_match = |line: &str| patterns.iter().any(|p| p.is_in(line));
     let mut found = BTreeMap::new();
+    // Reading order decides the text hashed into the ID, regardless of group order.
     for text in &source.readings {
-        let stripped = strip_comments(text, comment);
-        let lines = (1..).zip(text.lines().zip(stripped.lines()));
-        for (at, (line, _)) in lines.filter(|(_, (_, stripped))| is_match(stripped)) {
-            found.entry(at).or_insert(line);
+        for (comment, patterns) in groups.clone() {
+            let stripped = strip_comments(text, comment);
+            let lines = (1..).zip(text.lines().zip(stripped.lines()));
+            for (at, (line, code)) in lines {
+                if patterns.iter().any(|p| p.is_in(code)) {
+                    found.entry(at).or_insert(line);
+                }
+            }
         }
     }
     found
@@ -326,7 +327,8 @@ fn group_patterns<'a>(
         .flat_map(|(kind, patterns)| patterns.iter().map(move |p| (kind, p)));
     patterns.map(move |(kind, pattern)| {
         let of_source = |source| {
-            let found = matches(source, &markers.comment, std::slice::from_ref(pattern));
+            let single = (markers.comment.as_slice(), std::slice::from_ref(pattern));
+            let found = matches(source, std::iter::once(single));
             found.into_iter().map(|(line, text)| Match {
                 path: redactor.redact(&source.path),
                 line,

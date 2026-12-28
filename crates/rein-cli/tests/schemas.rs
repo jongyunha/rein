@@ -460,6 +460,17 @@ mod scoped_markers {
     use super::*;
 
     #[test]
+    fn ac_104_marker_typos_point_to_the_original_key() {
+        for header in ["[markers]", "[[markers]]"] {
+            let text =
+                format!("rein = '=0.1.0'\n{header}\ntest_files = ['tests/**']\nasertion = ['x']\n");
+            let error = config(&text).unwrap_err();
+            assert!(error.contains("line 4, column 1"), "{error}");
+            assert!(error.contains("asertion = ['x']"), "{error}");
+        }
+    }
+
+    #[test]
     fn ac_101_schema_and_parser_agree_on_groups() {
         let groups = CONFIG.replace("[markers]", "[[markers]]");
         let two = format!("{groups}\n[[markers]]\ntest_files = ['web/**']\nskip = ['skip']\n");
