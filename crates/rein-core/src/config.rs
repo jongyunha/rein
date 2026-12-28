@@ -9,11 +9,13 @@ use std::time::Duration;
 use jiff::civil::Date;
 use regex::Regex;
 use semver::{Op, Version, VersionReq};
-use serde::{Deserialize, Serialize, Serializer};
+use serde::de::value::{MapAccessDeserializer, SeqAccessDeserializer};
+use serde::de::{MapAccess, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::baseline::SEPARATOR;
 use crate::escape_baseline::is_escape_id;
-use crate::markers::{Comment, LinePattern, Markers};
+use crate::markers::{Comment, LinePattern, MarkerGroups, Markers};
 use crate::outcome::{Detail, Finding, foreign, in_check, named, why};
 use crate::pattern::PathPattern;
 use crate::rules::{self, RuleDef};
@@ -227,7 +229,7 @@ pub struct Config {
     /// Whether the server refuses to merge without a verdict and a review.
     pub server: bool,
     pub waivers: Vec<Waiver>,
-    pub markers: Option<Markers>,
+    pub markers: Option<MarkerGroups>,
     /// What the IDs of the rules in rules.md start with.
     pub rules_prefix: Option<String>,
 }
@@ -247,7 +249,7 @@ struct RawConfig {
     enforce: RawEnforce,
     #[serde(default, rename = "waiver")]
     waivers: Vec<RawWaiver>,
-    markers: Option<RawMarkers>,
+    markers: Option<RawMarkerGroups>,
     rules: Option<RawRules>,
 }
 
@@ -255,6 +257,37 @@ struct RawConfig {
 #[serde(deny_unknown_fields)]
 struct RawRules {
     prefix: String,
+}
+
+enum RawMarkerGroups {
+    Single(RawMarkers),
+    Many(Vec<RawMarkers>),
+}
+
+// Dispatch on the TOML shape without buffering values, so errors retain their source spans.
+impl<'de> Deserialize<'de> for RawMarkerGroups {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Groups;
+
+        impl<'de> Visitor<'de> for Groups {
+            type Value = RawMarkerGroups;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("[markers] | [[markers]]")
+            }
+
+            fn visit_map<M: MapAccess<'de>>(self, map: M) -> Result<Self::Value, M::Error> {
+                RawMarkers::deserialize(MapAccessDeserializer::new(map))
+                    .map(RawMarkerGroups::Single)
+            }
+
+            fn visit_seq<S: SeqAccess<'de>>(self, seq: S) -> Result<Self::Value, S::Error> {
+                Vec::deserialize(SeqAccessDeserializer::new(seq)).map(RawMarkerGroups::Many)
+            }
+        }
+
+        deserializer.deserialize_any(Groups)
+    }
 }
 
 #[derive(Deserialize)]
@@ -373,7 +406,7 @@ impl Config {
                     .map_err(|e| invalid(why("why-waiver").with("number", i + 1).about(e)))
             })
             .collect::<Result<_, _>>()?;
-        let markers = raw.markers.map(validate_markers).transpose();
+        let markers = raw.markers.map(validate_groups).transpose();
         let markers = markers.map_err(invalid)?;
         let rules_prefix = raw
             .rules
@@ -539,6 +572,27 @@ fn validate_sarif(rules: &SarifRules) -> Result<(), Detail> {
         return Err(why("why-fail-on"));
     }
     Ok(())
+}
+
+fn validate_groups(value: RawMarkerGroups) -> Result<MarkerGroups, Detail> {
+    let entries = match value {
+        RawMarkerGroups::Many(entries) => entries,
+        RawMarkerGroups::Single(single) => {
+            let group = validate_markers(single)?;
+            return Ok(MarkerGroups {
+                groups: vec![group],
+            });
+        }
+    };
+    if entries.is_empty() {
+        return Err(why("why-markers-empty"));
+    }
+    let groups = entries.into_iter().enumerate().map(|(i, entry)| {
+        validate_markers(entry).map_err(|e| named(&format!("[[markers]] #{}", i + 1), e))
+    });
+    Ok(MarkerGroups {
+        groups: groups.collect::<Result<_, _>>()?,
+    })
 }
 
 fn validate_markers(raw: RawMarkers) -> Result<Markers, Detail> {
@@ -1005,7 +1059,7 @@ comment = ["//", "/*…*/"]
             assert!(from.is_empty() || text != markers, "{from}");
             parse(&format!("{ONE}{text}"))
         };
-        let found = with("", "").unwrap().markers.unwrap();
+        let found = with("", "").unwrap().markers.unwrap().groups.remove(0);
         assert_eq!(found.test_files[0].as_str(), "tests/**");
         assert_eq!((found.assertion.len(), found.skip.len()), (1, 1));
         assert_eq!(found.comment.len(), 2);

@@ -50,7 +50,7 @@ fun startsWithTheGreeting() {
 ## 전체 rein.toml
 
 ```toml
-rein = "=0.1.1"
+rein = "=0.1.2"
 lang = "en"
 
 [ownership]

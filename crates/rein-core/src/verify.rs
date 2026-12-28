@@ -295,7 +295,7 @@ fn judge(
         }
     });
     let mut criteria = pair(&links, &summary.checks);
-    let markers = markers.filter(|m| !m.assertion.is_empty());
+    let markers = markers.filter(|m| m.has_assertion());
     let findings = criteria_findings(&links, &summary.checks, &criteria, markers.is_some());
     summary.findings.extend(findings);
     if let (Some(markers), Some(sources)) = (markers, &sources) {

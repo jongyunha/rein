@@ -237,7 +237,7 @@ fn open(links: &Links, checks: &[CheckRun], contract: &Contract, criterion: &Cri
 mod tests {
     use super::*;
     use crate::link::{LinkMethod, LinkedContract};
-    use crate::markers::{LinePattern, Markers, Source};
+    use crate::markers::{LinePattern, MarkerGroups, Markers, Source};
     use crate::outcome::Outcome;
 
     #[test]
@@ -498,7 +498,11 @@ mod tests {
             skip: vec![],
             comment: vec![],
         };
+        let markers = MarkerGroups {
+            groups: vec![markers],
+        };
         let source = Source {
+            groups: vec![0],
             path: "t".into(),
             readings: vec!["fn ac_001_empty() {}".into()],
         };

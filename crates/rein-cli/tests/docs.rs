@@ -243,6 +243,12 @@ mod github {
     /// `check.results.junit` for each value that `rein.toml` can hold.
     fn schema_keys() -> BTreeSet<String> {
         fn walk(node: &Value, defs: &Value, path: &str, found: &mut BTreeSet<String>) {
+            if let Some(choices) = node["oneOf"].as_array() {
+                for choice in choices {
+                    walk(choice, defs, path, found);
+                }
+                return;
+            }
             let named = node["$ref"].as_str().or(node["items"]["$ref"].as_str());
             let node = match named {
                 Some(name) => &defs[name.strip_prefix("#/$defs/").unwrap()],

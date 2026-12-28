@@ -208,7 +208,13 @@ pub(crate) fn render_markers(report: Option<&MarkersReport>, cat: &Catalog) -> S
         return cat.render("markers-undeclared", &params(&[])) + "\n";
     };
     let mut out = String::new();
+    let mut current = None;
     for found in &report.patterns {
+        if let Some(group) = found.group.filter(|g| Some(*g) != current) {
+            let values = params(&[("number", &group.to_string())]);
+            out.push_str(&(cat.render("markers-group", &values) + "\n"));
+            current = Some(group);
+        }
         let count = found.lines.len();
         let values = params(&[
             ("kind", found.kind),

@@ -11,13 +11,13 @@ The examples on this page are the parts of one file.
 ## The file itself
 
 ```toml
-rein = "=0.1.1"
+rein = "=0.1.2"
 lang = "en"
 ```
 
 | Key | Meaning | Default |
 |---|---|---|
-| `rein` | The version that judges. CI accepts only an exact one such as `=0.1.1`; on your own computer a range such as `0.1` works too | has to be there |
+| `rein` | The version that judges. CI accepts only an exact one such as `=0.1.2`; on your own computer a range such as `0.1` works too | has to be there |
 | `lang` | The language of what rein says: `en` or `ko`. `--lang` and `REIN_LANG` come first | that of the system, else `en` |
 
 ## `[[check]]`
@@ -176,7 +176,7 @@ What no result file says: whether a test asserts anything, and which tests are
 switched off in the source. Without this section rein does not look, and says so.
 
 ```toml
-[markers]
+[[markers]]
 test_files = ["services/api/tests/**/*.py"]
 assertion = ['^\s*assert\b', '\bpytest\.raises\(']
 skip = ['\bpytest\.mark\.(skip|skipif|xfail)\b', '\bpytest\.skip\(']
@@ -199,6 +199,32 @@ of those that find nothing, and takes `rein.toml` as it is in your folder:
 ```sh
 rein escapes --markers
 ```
+
+Use `[markers]` for one set of patterns. For multiple suites, use `[[markers]]`
+for each, as in the Python example above and the Kotlin and TypeScript examples
+below. Only the web tests count `expect(...)` as an assertion.
+
+```toml
+[[markers]]
+test_files = ["api/src/test/**/*.kt"]
+assertion = ['\bshouldBe\b', '\bassertEquals\(']
+skip = ['@Disabled\b']
+comment = ["//", "/*…*/"]
+
+[[markers]]
+test_files = ["web/src/**/*.test.ts", "web/src/**/*.test.tsx"]
+assertion = ['\bexpect\s*\(']
+skip = ['\b(it|test|describe)\.skip\b']
+comment = ["//", "/*…*/"]
+```
+
+Each group needs at least one matching file or `rein verify` exits with `3`.
+If a file matches several groups, each applies its own comment and marker
+patterns. A group without `assertion` does not check for empty tests. A skip
+on the same line counts once, even when several groups find it.
+
+With multiple groups, `rein escapes --markers` numbers them from 1 in declaration
+order. In JSON each pattern carries that number in `group`.
 
 ## `[rules]`
 

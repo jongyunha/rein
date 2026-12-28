@@ -11,13 +11,13 @@
 ## 기본 설정
 
 ```toml
-rein = "=0.1.1"
+rein = "=0.1.2"
 lang = "en"
 ```
 
 | 키 | 의미 | 기본값 |
 |---|---|---|
-| `rein` | 판정에 사용할 rein 버전. CI에서는 `=0.1.1`처럼 정확한 버전만 쓸 수 있고, 내 컴퓨터에서는 `0.1` 같은 범위도 됩니다 | 필수 |
+| `rein` | 판정에 사용할 rein 버전. CI에서는 `=0.1.2`처럼 정확한 버전만 쓸 수 있고, 내 컴퓨터에서는 `0.1` 같은 범위도 됩니다 | 필수 |
 | `lang` | rein이 사용할 언어: `en` 또는 `ko`. `--lang`과 `REIN_LANG`이 우선합니다 | 시스템 언어. 알 수 없으면 `en` |
 
 ## `[[check]]`
@@ -171,7 +171,7 @@ server = true
 꺼 둔 테스트가 있는지 확인할 수 있습니다. 이 항목이 없으면 rein은 확인하지 않았다고 알려 줍니다.
 
 ```toml
-[markers]
+[[markers]]
 test_files = ["services/api/tests/**/*.py"]
 assertion = ['^\s*assert\b', '\bpytest\.raises\(']
 skip = ['\bpytest\.mark\.(skip|skipif|xfail)\b', '\bpytest\.skip\(']
@@ -194,6 +194,32 @@ comment = ["#"]
 ```sh
 rein escapes --markers
 ```
+
+패턴이 한 묶음이면 `[markers]`를 쓸 수 있습니다. 여러 묶음이면 위 Python 예시와
+아래 Kotlin, TypeScript 예시처럼 모두 `[[markers]]`로 적으세요. 이렇게 하면
+웹 테스트에서만 `expect(...)`를 단언으로 셉니다.
+
+```toml
+[[markers]]
+test_files = ["api/src/test/**/*.kt"]
+assertion = ['\bshouldBe\b', '\bassertEquals\(']
+skip = ['@Disabled\b']
+comment = ["//", "/*…*/"]
+
+[[markers]]
+test_files = ["web/src/**/*.test.ts", "web/src/**/*.test.tsx"]
+assertion = ['\bexpect\s*\(']
+skip = ['\b(it|test|describe)\.skip\b']
+comment = ["//", "/*…*/"]
+```
+
+어느 한 묶음이라도 파일을 찾지 못하면 `rein verify`는 `3`으로 끝납니다.
+한 파일이 여러 묶음에 속하면 각 묶음의 주석 문법과 표지 패턴을 따로 적용합니다.
+`assertion`이 없는 묶음에서는 빈 테스트를 확인하지 않습니다. 같은 줄의 건너뜀은
+여러 묶음에서 찾아도 한 번만 셉니다.
+
+묶음이 여럿이면 `rein escapes --markers`는 선언 순서대로 1부터 번호를 붙입니다.
+JSON에서는 각 패턴의 `group`에 이 번호가 나옵니다.
 
 ## `[rules]`
 
